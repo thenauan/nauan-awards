@@ -6,7 +6,7 @@ const reqText = () => { const r = order().filter(k => CATS[k]?.req).map(k => CAT
 import { norm, bySort, suggest, split, tileFor, initials, esc, fmtDateTime, applyLite } from './util.js';
 import { I, AWARD_A, BRAND, CAT_LOOK } from './icons.js';
 import { ADMIN_EMAIL } from './config.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField } from './ui.js';
 import * as api from './api.js';
 import { shareImage } from './share.js';
 import { ready as i18nReady, LANG, setLang, t } from './i18n.js';
@@ -451,7 +451,7 @@ function vDemoAuth() {
     body: `${BRAND}<h1 class="title">Demonstração</h1>
     <p class="p">${ask ? `Digite ${ADMIN_EMAIL ? 'a senha' : 'o e-mail e a senha'} do admin para abrir a versão de demonstração.` : 'O site ainda não está ligado ao banco de dados, então a demonstração abre direto.'} Nela, os dados ficam só neste navegador e nada vai para o servidor.</p>
     ${ask && !ADMIN_EMAIL ? '<input class="field" data-bind="demoemail" type="email" autocomplete="username" placeholder="E-mail do admin" aria-label="E-mail do admin">' : ''}
-    ${ask ? '<input class="field" data-bind="demopw" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Senha do admin" aria-label="Senha do admin">' : ''}
+    ${ask ? '' + pwField('data-bind="demopw" autocomplete="current-password" enterkeyhint="go" placeholder="Senha do admin" aria-label="Senha do admin"') + '' : ''}
     ${S.demoErr ? `<p class="err">${esc(S.demoErr)}</p>` : ''}` });
 }
 function vDemo() {

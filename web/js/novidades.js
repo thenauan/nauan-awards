@@ -8,6 +8,8 @@ import { bg } from './ui.js';
 export const VERSION = '2026.12.13';
 const NOTES = {
   '2026.12.13': [
+    'Campos de senha com o olho, para ver o que foi digitado',
+    'Na entrada do painel, os botões ficam em duas colunas',
     'Idioma: português ou inglês, em Configurações → Este aparelho (no site, na tela inicial e no menu); sem escolha, segue o idioma do navegador',
     'Versão leve: sem desfoque, brilhos e luzes animadas, e com animações curtas, para aparelhos mais simples (Configurações → Este aparelho; no site, pelo menu)',
     'O botão de voltar mostra sempre o mesmo nome do título da tela anterior (por exemplo, Resultados)',

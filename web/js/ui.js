@@ -41,7 +41,7 @@ export const FBLUR = '<div class="fblur" aria-hidden="true"><i></i><i></i><i></i
 let toastT;
 // Aviso como nos outros apps: no cabeçalho, no centro da área útil (sem o menu lateral), com ícone.
 // Avisos de erro ou de "não deu" ganham o ícone de informação; os outros, o de concluído.
-const TOAST_WARN = /^(sem |não |nao |erro|falh|confira|conclua|escolha|preencha|a gravação ficou vazia|cancelad)|inválid|precisa/i;
+const TOAST_WARN = /^(sem |não |nao |erro|falh|confira|conclua|escolha|preencha|a gravação ficou vazia|cancelad)|inválid|precisa|cannot |failed|fetch|network|null|undefined|\berror/i;
 export function toast(msg, icon) {
   clearTimeout(toastT);
   document.querySelector('.toast')?.remove();
@@ -383,3 +383,15 @@ document.addEventListener('pointerdown', e => {
 // No computador, segurar o clique numa imagem, num cartão ou num link e arrastar criava uma cópia fantasma que
 // voltava deslizando para o lugar. Nada no app é arrastável desse jeito: o gesto nativo fica desligado.
 document.addEventListener('dragstart', e => { if (!e.target.closest?.('[draggable="true"]')) e.preventDefault(); });
+
+// ---------- campo de senha com o olho para ver o que foi digitado ----------
+export const pwField = attrs => `<span class="pwf"><input class="field" type="password" ${attrs}><button type="button" class="pw-eye tipb" data-pweye data-tip="Mostrar senha" aria-label="Mostrar senha">${I.eye}</button></span>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-pweye]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const inp = b.parentElement.querySelector('input'); const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  const t = show ? 'Esconder senha' : 'Mostrar senha';
+  b.innerHTML = show ? I.eyeOff : I.eye; b.dataset.tip = t; b.setAttribute('aria-label', t);
+  inp.focus({ preventScroll: true });
+}, true);

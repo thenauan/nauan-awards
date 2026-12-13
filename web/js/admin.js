@@ -23,7 +23,7 @@ await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { isLite, setLite, liteRecommended } from './lite.js';
 import { warmMedia, mediaUrlsIn } from './offline.js';
 import { loadAll, nominations, winners, bolaoBoard, ballots, planilhasOf } from './results.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField } from './ui.js';
 
 const el = document.getElementById('adm');
 applyLite(); applyRememberedTheme(); applyRememberedAward();
@@ -284,14 +284,13 @@ function vLogin(err = '', mode = A.loginMode || 'entrar') {
       <input class="field" id="code" placeholder="Código (ex.: ABCD-2345)" autocomplete="one-time-code" autocapitalize="characters" enterkeyhint="go">`
     : `<p class="p">${create ? 'Crie a sua conta. Depois, o painel pede o código de administrador.' : 'Entre com a conta de administrador.'}</p>
       <input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username">
-      <input class="field" id="pw" type="password" placeholder="${create ? 'Crie uma senha (mínimo 8 caracteres)' : 'Senha'}" autocomplete="${create ? 'new-password' : 'current-password'}" enterkeyhint="go">`;
+      ${pwField(`id="pw" placeholder="${create ? 'Crie uma senha (mínimo 8 caracteres)' : 'Senha'}" autocomplete="${create ? 'new-password' : 'current-password'}" enterkeyhint="go"`)}`;
   el.innerHTML = `${bg()}<section class="center"><div class="col in">
     ${BRAND}<h1 class="title">${code ? 'Código de administrador' : create ? 'Primeiro acesso' : 'Painel do admin'}</h1>
     ${fields}
     ${err ? `<p class="err">${esc(err)}</p>` : ''}
-    <div class="row inline-act">${enter}</div>
-    <div class="row">${code ? `<button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>`
-      : `<button class="btn" data-a="loginmode" data-v="${create ? 'entrar' : 'criar'}">${create ? I.lock : I.plus || I.users}<span class="bl">${create ? 'Já tenho conta' : 'Primeiro acesso'}</span></button>
+    <div class="duo">${code ? `<span class="inline-act">${enter}</span><button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>`
+      : `<span class="inline-act">${enter}</span><button class="btn" data-a="loginmode" data-v="${create ? 'entrar' : 'criar'}">${create ? I.lock : I.plus || I.users}<span class="bl">${create ? 'Já tenho conta' : 'Primeiro acesso'}</span></button>
          <button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>
          ${DEMO_ENABLED ? `<button class="btn" data-a="demoenter">${I.play}<span class="bl">Modo de teste</span></button>` : ''}`}</div>
     <p class="hint">Primeira vez? Toque em Primeiro acesso, crie a conta e digite o código de administrador que apareceu ao rodar o supabase/07_primeiro_admin.sql. Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
@@ -1524,6 +1523,7 @@ el.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]'); if (!b || b.tagName === 'SELECT') return;
   let a = b.dataset.a;
   try {
+    if (!sb && ['login', 'signup', 'claim'].includes(a)) return vLogin('Este site ainda não está ligado ao Supabase. Preencha o web/js/config.js e publique de novo.');
     if (a === 'login') {
       const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
       if (error) return vLogin(/confirm/i.test(error.message) ? 'Confirme o e-mail pelo link que chegou na sua caixa de entrada e tente de novo.' : 'E-mail ou senha incorretos.');

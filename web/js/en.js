@@ -1934,4 +1934,9 @@ export const EN = {"Preferencial (a ordem conta, como no Oscar)":"Preferential (
 "Sem desfoque nem luzes animadas, com o fundo parado.":"No blur or animated lights, with a still background.",
 "Os nomes das categorias e dos indicados não mudam.":"Category and nominee names don't change.",
 "Menos efeitos e o fundo parado.":"Fewer effects and a still background.",
-"Categorias e indicados não mudam.":"Categories and nominees don't change."};
+"Categorias e indicados não mudam.":"Categories and nominees don't change.",
+"Mostrar senha":"Show password",
+"Esconder senha":"Hide password",
+"Este site ainda não está ligado ao Supabase. Preencha o web/js/config.js e publique de novo.":"This site isn't connected to Supabase yet. Fill in web/js/config.js and publish again.",
+"Campos de senha com o olho, para ver o que foi digitado":"Password fields have an eye button to see what you typed",
+"Na entrada do painel, os botões ficam em duas colunas":"On the panel sign-in screen, buttons sit in two columns"};
