@@ -17,6 +17,10 @@ try { const u = new URL(location.href); if (DEMO_ENABLED && u.searchParams.has('
 const readDemo = () => { try { return DEMO_ENABLED && localStorage.getItem(DEMO_KEY) === '1'; } catch { return false; } };
 export const DEMO = readDemo();
 
+// Esqueci o PIN pelo link do e-mail: o Supabase volta para o site com a sessão no endereço (#access_token=…).
+// Guardado antes de criar o cliente, que lê e limpa o endereço.
+const LINK_BACK = /access_token=|error_description=/.test(location.hash);
+const LINK_ERR = /error_description=/.test(location.hash);
 // A biblioteca do Supabase fica no próprio site (web/vendor), e não numa CDN de terceiros
 async function realClient() {
   await import('../vendor/supabase.js');
@@ -94,12 +98,23 @@ export const setNewPin = (phase, email, pin) => rpc('set_new_pin', { p_phase: ph
 // A sessão do código só serve para trocar o PIN: depois ela é encerrada.
 export async function sendEmailCode(email) {
   if (!sb) throw fail('nao_configurado');
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  // o e-mail padrão do Supabase traz um link (volta para esta página já com o e-mail confirmado); se o modelo
+  // do e-mail tiver {{ .Token }}, traz também o código, que pode ser digitado aqui
+  const back = location.href.split('#')[0].split('?')[0];
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
   if (error) throw new Error(/rate|seconds|limit/i.test(error.message) ? 'Muitos e-mails em pouco tempo. Espere alguns minutos e tente de novo.' : 'Não deu para mandar o código agora.');
 }
 export async function checkEmailCode(email, code) {
   const { error } = await sb.auth.verifyOtp({ email, token: String(code).trim(), type: 'email' });
   if (error) throw new Error('Código incorreto ou vencido. Confira o e-mail ou peça outro.');
+}
+// Voltou pelo link do e-mail? Devolve o e-mail confirmado (ou 'erro' se o link venceu)
+export async function linkEmail() {
+  if (!LINK_BACK || !sb) return '';
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  if (LINK_ERR) return 'erro';
+  const { data } = await sb.auth.getSession();
+  return data?.session?.user?.email || '';
 }
 export const endEmailCode = () => sb?.auth.signOut().catch(() => {});
 export const getBallot = (phase, email, pin) => rpc('get_ballot', { p_phase: phase, p_email: email, p_pin: pin });

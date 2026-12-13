@@ -41,14 +41,27 @@ export const FBLUR = '<div class="fblur" aria-hidden="true"><i></i><i></i><i></i
 let toastT;
 // Aviso como nos outros apps: no cabeçalho, no centro da área útil (sem o menu lateral), com ícone.
 // Avisos de erro ou de "não deu" ganham o ícone de informação; os outros, o de concluído.
-const TOAST_WARN = /^(sem |não |nao |erro|falh|confira|conclua|escolha|preencha|a gravação ficou vazia|cancelad)|inválid|precisa|cannot |failed|fetch|network|null|undefined|\berror/i;
+const TOAST_WARN = /^(sem |não |nao |erro|falh|confira|conclua|escolha|preencha|a gravação ficou vazia|cancelad)|inválid|precisa|cannot |failed|fetch|network|null|undefined|\berror|permission|banco|conexão|incorret|falta|venceu|já tem conta/i;
+// erros técnicos do Supabase viram uma orientação clara; todo aviso começa com letra maiúscula
+export const capFirst = m => { m = String(m ?? ''); return m.charAt(0).toUpperCase() + m.slice(1); };
+export function friendlyError(m) {
+  m = String(m ?? '');
+  if (/permission denied for (table|sequence|schema)/i.test(m)) return 'O banco ainda não liberou o painel. No Supabase, rode de novo o supabase/instalar.sql no SQL Editor e atualize esta página.';
+  if (/Could not find the function|does not exist|schema cache/i.test(m)) return 'Falta preparar o banco: no Supabase, rode o supabase/instalar.sql no SQL Editor e atualize esta página.';
+  if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sem conexão com o servidor. Confira a internet e tente de novo.';
+  if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/Email not confirmed/i.test(m)) return 'Falta confirmar o e-mail: toque no link que chegou na sua caixa de entrada (olhe também o spam).';
+  if (/User already registered/i.test(m)) return 'Este e-mail já tem conta. Toque em Já tenho conta e entre com a senha.';
+  if (/JWT expired|refresh token/i.test(m)) return 'A sessão venceu. Entre de novo.';
+  return capFirst(m);
+}
 export function toast(msg, icon) {
   clearTimeout(toastT);
   document.querySelector('.toast')?.remove();
   const el = document.createElement('div');
   const warn = icon ? false : TOAST_WARN.test(String(msg));
   el.className = 'toast' + (warn ? ' warn' : ''); el.setAttribute('role', 'status');
-  el.innerHTML = `${icon || (warn ? I.info : I.check)}<span>${esc(String(msg))}</span>`;
+  el.innerHTML = `${icon || (warn ? I.info : I.check)}<span>${esc(friendlyError(msg))}</span>`;
   document.body.appendChild(el);
   const h = [...document.querySelectorAll('.hdr')].find(x => x.offsetParent !== null || x.getClientRects().length);
   const t = h?.querySelector('.hmid') || h;

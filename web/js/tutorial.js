@@ -11,7 +11,7 @@ export const HELP = [
     id: 'comecar', t: 'Preparar o banco e começar', ic: 'settings',
     intro: 'Antes da primeira edição, o banco do Supabase precisa das tabelas do app. Depois disso, a Configuração inicial ajuda a dar nome, cores, categorias e datas à premiação.',
     steps: [
-      ['Rode os arquivos SQL', 'No Supabase, abra o SQL Editor e rode, nesta ordem, os arquivos da pasta supabase (01 a 07). O último mostra o seu código de administrador. Pode rodar de novo quando quiser: nada é apagado.'],
+      ['Rode os arquivos SQL', 'No Supabase, abra o SQL Editor, clique em New query, cole todo o arquivo supabase/instalar.sql e clique em Run. No fim aparece o seu código de administrador: anote. Pode rodar de novo quando quiser, por exemplo depois de uma atualização: nada é apagado.'],
       ['Faça a Configuração inicial', 'Na primeira vez, sem premiação configurada, o painel abre um passo a passo: nome e cores, modelo de categorias, edição e datas das fases. "Fazer depois" deixa para outra hora. Quem vota nunca vê essa tela.'],
       ['Confira o ano', 'Em Configurações → Edição e datas fica o ano da premiação, que aparece no site e nas imagens.'],
     ],
@@ -59,7 +59,7 @@ export const HELP = [
     id: 'votantes', t: 'Votantes e PINs', ic: 'users',
     intro: 'Em Votantes ficam os cadastros e acessos de cada fase. Cada pessoa escolhe o próprio PIN no cadastro, e ninguém vê o PIN, nem o admin.',
     steps: [
-      ['Esqueceu o PIN', 'A pessoa aperta "Esqueci meu PIN" no site e recebe um código no e-mail (enviado pelo próprio Supabase). Com o código, cria um PIN novo, e os votos continuam.'],
+      ['Esqueceu o PIN', 'A pessoa aperta "Esqueci meu PIN" no site e recebe um e-mail do Supabase. Tocando no link, volta ao site e cria um PIN novo, e os votos continuam.'],
       ['Sem acesso ao e-mail', 'Aperte o botão da chave (Novo PIN) na linha da pessoa. Nas próximas 24 horas, quem entrar com aquele e-mail cria um PIN novo. Faça isso só a pedido dela.'],
       ['Cadastro duplicado ou falso', 'Aperte Invalidar: os votos deixam de contar, mas nada é apagado. Validar desfaz.'],
     ],
@@ -306,8 +306,8 @@ export const HELP = [
     id: 'publicar', t: 'Colocar no ar', ic: 'globe',
     intro: 'O app tem duas partes: o banco de dados, que recebe os votos (Supabase, grátis), e o site, que quem vota abre pelo link. O site é só um conjunto de arquivos (a pasta web): qualquer hospedagem de site estático serve, com ou sem GitHub.',
     steps: [
-      ['Crie o banco no Supabase', 'Em supabase.com, crie um projeto grátis e rode, no SQL Editor, os arquivos da pasta supabase (01 a 07). O último mostra o seu código de administrador. Em Project Settings → API, copie o endereço e a chave anon para o web/js/config.js.'],
-      ['Ajuste os e-mails', 'Em Authentication → Emails, no modelo Magic Link, troque o texto por um que mostre o código: Seu código: {{ .Token }}. No modelo Confirm signup, acrescente a mesma linha. Sem isso, o Supabase manda só um link, e quem esqueceu o PIN não recebe o código.'],
+      ['Crie o banco no Supabase', 'Em supabase.com, crie um projeto grátis e rode, no SQL Editor, o arquivo supabase/instalar.sql. No fim aparece o seu código de administrador. Em Project Settings → API, copie o endereço e a chave anon para o web/js/config.js.'],
+      ['Diga ao Supabase o endereço do site', 'Em Authentication → URL Configuration, ponha o link do site em Site URL e o mesmo link com ** no fim em Redirect URLs. É para lá que levam os links dos e-mails (confirmação da conta de admin e Esqueci meu PIN).'],
       ['Escolha onde pôr o site', 'Sem GitHub, o jeito mais simples é o Netlify Drop (app.netlify.com/drop): arraste a pasta web para a página e ele devolve um link na hora. Com GitHub, use o GitHub Pages. Também servem o Cloudflare Pages e o Vercel, entre outros.'],
       ['Entre no painel', 'Abra o link do site com /admin.html no fim, toque em Primeiro acesso, crie a conta e digite o código de administrador.'],
       ['Mande o link para quem vota', 'O link do site (sem /admin.html) é o que vai para os amigos. O painel e a apresentação ao vivo ficam só com você.'],

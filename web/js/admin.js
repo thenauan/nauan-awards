@@ -23,7 +23,7 @@ await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { isLite, setLite, liteRecommended } from './lite.js';
 import { warmMedia, mediaUrlsIn } from './offline.js';
 import { loadAll, nominations, winners, bolaoBoard, ballots, planilhasOf } from './results.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError } from './ui.js';
 
 const el = document.getElementById('adm');
 applyLite(); applyRememberedTheme(); applyRememberedAward();
@@ -274,35 +274,60 @@ async function loadCer() {
 
 // Entrada do admin. Primeiro acesso: crie a conta (ou entre com uma que já existe) e digite o código de
 // administrador, que aparece no fim do supabase/04_premiacao.sql e depois no painel (Configurações → Administradores).
+// Primeiro acesso sem digitar de novo: depois de criar a conta, a tela espera a confirmação do e-mail e entra sozinha
+// (tenta entrar com o e-mail e a senha que ficaram só na memória desta aba, a cada poucos segundos e ao voltar para ela)
+const ADM_EMAIL_KEY = 'na-admin-email';
+const lastEmail = () => { try { return localStorage.getItem(ADM_EMAIL_KEY) || ''; } catch { return ''; } };
+const keepEmail = em => { try { localStorage.setItem(ADM_EMAIL_KEY, em); } catch {} };
+let waitT = 0;
+function stopWait() { clearInterval(waitT); waitT = 0; document.removeEventListener('visibilitychange', tryWait); window.removeEventListener('focus', tryWait); }
+async function tryWait() {
+  const c = A.pending; if (!c || document.hidden) return;
+  const { error } = await sb.auth.signInWithPassword({ email: c.em, password: c.pw });
+  if (!error) { stopWait(); A.pending = null; A.loginMode = 'entrar'; toast('E-mail confirmado.'); return start(); }
+  if (!/confirm/i.test(error.message)) { stopWait(); A.pending = null; return vLogin(error.message, 'entrar'); }
+}
+function vWait(err = '') {
+  const c = A.pending;
+  el.innerHTML = `${bg()}<section class="center"><div class="col in">
+    ${BRAND}<h1 class="title">Confirme o seu e-mail</h1>
+    <p class="p">Mandamos um link para <span style="color:var(--ink)">${esc(c.em)}</span>. Toque nele (pode ser no celular) e volte aqui: o painel entra sozinho, sem digitar de novo.</p>
+    ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
+    <div class="duo"><button class="btn" data-a="resend">${I.mail}<span class="bl">Mandar de novo</span></button><button class="btn" data-a="loginmode" data-v="entrar">${I.user}<span class="bl">Usar outra conta</span></button></div>
+    <p class="hint">Não chegou? Olhe a caixa de spam. O e-mail vem do Supabase, o serviço que guarda os dados da premiação.</p></div></section>
+    <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>Painel do admin</h2></div></div></header>${FBLUR}${HBLUR}`;
+  if (!waitT) { waitT = setInterval(tryWait, 4000); document.addEventListener('visibilitychange', tryWait); window.addEventListener('focus', tryWait); }
+}
 function vLogin(err = '', mode = A.loginMode || 'entrar') {
+  stopWait(); if (mode !== 'confirmar') A.pending = null;
   A.loginMode = mode;
   const create = mode === 'criar', code = mode === 'codigo';
   const enter = `<button class="btn accent big" data-a="${code ? 'claim' : create ? 'signup' : 'login'}">${code ? I.check : I.lock}<span class="bl">${code ? 'Confirmar código' : create ? 'Criar conta de admin' : 'Entrar como admin'}</span></button>`;
   const backBtn = cls => `<a class="btn back ${cls}" href="index.html" aria-label="Voltar para o site">${I.back}<span class="bt">Site</span></a>`;
   const fields = code
-    ? `<p class="p">Esta conta ainda não é de administrador. Digite o código de administrador para liberar o painel.</p>
+    ? `<p class="p">Falta o código de administrador. Ele não chega por e-mail: quem criou o banco o vê no Supabase, no fim do resultado do supabase/instalar.sql; quem já é admin o vê em Configurações → Administradores.</p>
       <input class="field" id="code" placeholder="Código (ex.: ABCD-2345)" autocomplete="one-time-code" autocapitalize="characters" enterkeyhint="go">`
     : `<p class="p">${create ? 'Crie a sua conta. Depois, o painel pede o código de administrador.' : 'Entre com a conta de administrador.'}</p>
-      <input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username">
+      <input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username" value="${esc(lastEmail())}">
       ${pwField(`id="pw" placeholder="${create ? 'Crie uma senha (mínimo 8 caracteres)' : 'Senha'}" autocomplete="${create ? 'new-password' : 'current-password'}" enterkeyhint="go"`)}`;
   el.innerHTML = `${bg()}<section class="center"><div class="col in">
     ${BRAND}<h1 class="title">${code ? 'Código de administrador' : create ? 'Primeiro acesso' : 'Painel do admin'}</h1>
     ${fields}
-    ${err ? `<p class="err">${esc(err)}</p>` : ''}
+    ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
     <div class="duo">${code ? `<span class="inline-act">${enter}</span><button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>`
       : `<span class="inline-act">${enter}</span><button class="btn" data-a="loginmode" data-v="${create ? 'entrar' : 'criar'}">${create ? I.lock : I.plus || I.users}<span class="bl">${create ? 'Já tenho conta' : 'Primeiro acesso'}</span></button>
          <button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>
          ${DEMO_ENABLED ? `<button class="btn" data-a="demoenter">${I.play}<span class="bl">Modo de teste</span></button>` : ''}`}</div>
-    <p class="hint">Primeira vez? Toque em Primeiro acesso, crie a conta e digite o código de administrador que apareceu ao rodar o supabase/07_primeiro_admin.sql. Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
+    <p class="hint">Primeira vez? Toque em Primeiro acesso, crie a conta e digite o código de administrador que apareceu no fim do supabase/instalar.sql. Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
     <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>Painel do admin</h2></div></div></header>
     ${backBtn('backfix')}${FBLUR}<div class="mbar solo">${backBtn('')}${enter}</div>${HBLUR}`;
-  setTimeout(() => el.querySelector(code ? '#code' : '#em')?.focus(), 60);
+  setTimeout(() => el.querySelector(code ? '#code' : lastEmail() ? '#pw' : '#em')?.focus(), 60);
 }
 // erros do acesso de administrador, em português
 const AUTH_MSG = { codigo_incorreto: 'Código incorreto. Confira e tente de novo.', bloqueado: 'Muitas tentativas. Tente de novo em alguns minutos.', sem_login: 'Entre com a sua conta primeiro.' };
 async function claimAdmin(code) {
   const { data, error } = await sb.rpc('claim_admin', { p_code: code });
-  if (error) return vLogin(/claim_admin|Could not find|does not exist/i.test(error.message) ? 'Falta preparar o banco: rode os arquivos da pasta supabase (01 a 07) no SQL Editor do Supabase.' : error.message, 'codigo');
+  if (error) return vLogin(/claim_admin|Could not find|does not exist/i.test(error.message) ? 'Falta preparar o banco: rode o supabase/instalar.sql no SQL Editor do Supabase.' : error.message, 'codigo');
   if (data?.error) return vLogin(AUTH_MSG[data.error] || 'Não deu certo.', 'codigo');
   A.loginMode = 'entrar'; return start();
 }
@@ -1525,11 +1550,18 @@ el.addEventListener('click', async e => {
   try {
     if (!sb && ['login', 'signup', 'claim'].includes(a)) return vLogin('Este site ainda não está ligado ao Supabase. Preencha o web/js/config.js e publique de novo.');
     if (a === 'login') {
-      const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('em').value.trim(), password: document.getElementById('pw').value });
-      if (error) return vLogin(/confirm/i.test(error.message) ? 'Confirme o e-mail pelo link que chegou na sua caixa de entrada e tente de novo.' : 'E-mail ou senha incorretos.');
-      return start();
+      const em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
+      if (!em || !pw) return vLogin('Digite o e-mail e a senha.');
+      const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+      if (error && /confirm/i.test(error.message)) { keepEmail(em); A.pending = { em, pw }; return vWait(); }
+      if (error) return vLogin('E-mail ou senha incorretos.');
+      keepEmail(em); return start();
     }
     if (a === 'loginmode') return vLogin('', b.dataset.v);
+    if (a === 'resend' && A.pending) {
+      const { error } = await sb.auth.resend({ type: 'signup', email: A.pending.em, options: { emailRedirectTo: location.href.split('#')[0].split('?')[0] } });
+      return error ? vWait(/rate|seconds|limit/i.test(error.message) ? 'Muitos e-mails em pouco tempo. Espere um minuto e tente de novo.' : error.message) : toast('E-mail enviado de novo.');
+    }
     // modo de teste: dados de exemplo só neste navegador; no site publicado, só entra quem é admin (e-mail e senha)
     if (a === 'langpick') return openPop({ anchor: b, title: 'Idioma', options: LANGS.map(([v, l]) => ({ label: l, value: v, selected: v === LANG, icon: I.globe })), onPick: v => setLang(v) });
     if (a === 'lite') { setLite(!isLite()); toast(isLite() ? 'Versão leve ligada neste aparelho.' : 'Versão leve desligada.'); return render(); }
@@ -1544,10 +1576,16 @@ el.addEventListener('click', async e => {
       const em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return vLogin('Digite um e-mail válido.', 'criar');
       if (pw.length < 8) return vLogin('A senha precisa ter pelo menos 8 caracteres.', 'criar');
-      const { data, error } = await sb.auth.signUp({ email: em, password: pw });
+      const { data, error } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.href.split('#')[0].split('?')[0] } });
       if (error) return vLogin(/not allowed|disabled/i.test(error.message) ? 'O Supabase está com novos cadastros desligados. Ligue em Authentication → Sign In / Providers (Allow new users to sign up) ou crie a conta em Authentication → Users e entre aqui.' : /registered|exists/i.test(error.message) ? 'Este e-mail já tem conta: toque em "Já tenho conta" e entre.' : error.message, 'criar');
-      if (!data?.session) return vLogin('Conta criada. Abra o link de confirmação que chegou no seu e-mail e depois entre aqui (o painel vai pedir o código).', 'entrar');
-      return vLogin('', 'codigo');
+      keepEmail(em);
+      if (!data?.session) {
+        // conta que já existia (e confirmada): entra direto com a mesma senha; senão, espera a confirmação
+        const { error: e2 } = await sb.auth.signInWithPassword({ email: em, password: pw });
+        if (!e2) return start();
+        A.pending = { em, pw }; return vWait();
+      }
+      return start();
     }
     if (a === 'claim') return claimAdmin(document.getElementById('code').value);
     if (a === 'side') return setSide(!A.side);

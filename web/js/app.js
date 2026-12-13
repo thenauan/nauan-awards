@@ -6,7 +6,7 @@ const reqText = () => { const r = order().filter(k => CATS[k]?.req).map(k => CAT
 import { norm, bySort, suggest, split, tileFor, initials, esc, fmtDateTime, applyLite } from './util.js';
 import { I, AWARD_A, BRAND, CAT_LOOK } from './icons.js';
 import { ADMIN_EMAIL } from './config.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField, friendlyError } from './ui.js';
 import * as api from './api.js';
 import { shareImage } from './share.js';
 import { ready as i18nReady, LANG, setLang, t } from './i18n.js';
@@ -294,11 +294,11 @@ async function submitNewPin() {
   } catch (e) { if (e.code === 'pin_fraco') return pinError(e.message); S.regErr = e.message; render(); }
 }
 async function sendCode() {
-  try { await api.sendEmailCode(S.email); toast('Código enviado.'); if (S.screen !== 'code') go('code', { code: '', codeErr: '' }); }
+  try { await api.sendEmailCode(S.email); toast('E-mail enviado.'); if (S.screen !== 'code') go('code', { code: '', codeErr: '' }); }
   catch (e) { toast(e.message); }
 }
 async function submitCode() {
-  if (!/^\d{6,10}$/.test(S.code.trim())) { S.codeErr = 'Digite o código que chegou no e-mail.'; return render(); }
+  if (!/^\d{6,10}$/.test(S.code.trim())) { S.codeErr = 'Toque no link que chegou no e-mail. Só digite um código se o e-mail trouxer um.'; return render(); }
   try { await api.checkEmailCode(S.email, S.code); go('newpin', { via: 'email', np1: '', np2: '', regErr: '' }); }
   catch (e) { S.codeErr = e.message; render(); }
 }
@@ -452,7 +452,7 @@ function vDemoAuth() {
     <p class="p">${ask ? `Digite ${ADMIN_EMAIL ? 'a senha' : 'o e-mail e a senha'} do admin para abrir a versão de demonstração.` : 'O site ainda não está ligado ao banco de dados, então a demonstração abre direto.'} Nela, os dados ficam só neste navegador e nada vai para o servidor.</p>
     ${ask && !ADMIN_EMAIL ? '<input class="field" data-bind="demoemail" type="email" autocomplete="username" placeholder="E-mail do admin" aria-label="E-mail do admin">' : ''}
     ${ask ? '' + pwField('data-bind="demopw" autocomplete="current-password" enterkeyhint="go" placeholder="Senha do admin" aria-label="Senha do admin"') + '' : ''}
-    ${S.demoErr ? `<p class="err">${esc(S.demoErr)}</p>` : ''}` });
+    ${S.demoErr ? `<p class="err">${esc(friendlyError(S.demoErr))}</p>` : ''}` });
 }
 function vDemo() {
   const scenes = [['ind', 'Indicações', 'Cadastro, indicações em ordem de preferência e revisão.', { i: I.ordered, g: CAT_LOOK.filme.g }],
@@ -478,10 +478,10 @@ function vPin() {
     body: `${BRAND}<h1 class="title">Olá, ${esc(S.user)}!</h1>
     <p class="p">Digite seu PIN de 5 dígitos para editar ${T().theThings}.</p>
     ${pinField('pin', 'PIN de 5 dígitos', !!S.pinErr)}
-    ${S.pinErr ? `<p class="err">${esc(S.pinErr)}</p>` : ''}
+    ${S.pinErr ? `<p class="err">${esc(friendlyError(S.pinErr))}</p>` : ''}
     <div class="row"><button class="btn" data-act="notme">${I.user}Não é você?</button><button class="btn tog ${S.forgot ? 'on' : ''}" data-act="forgot">${I.key}Esqueci meu PIN</button></div>
     ${S.forgot ? `<div class="forgot in">
-      <button class="btn" data-act="sendcode">${I.mail}Receber um código no e-mail</button>
+      <button class="btn" data-act="sendcode">${I.mail}Trocar o PIN pelo e-mail</button>
       <p class="hint">Com o código, você cria um PIN novo. Seus votos continuam salvos.</p>
       <p class="hint">Sem acesso ao e-mail? Peça ao organizador para liberar um PIN novo e depois entre de novo com seu e-mail.</p></div>` : ''}` });
 }
@@ -493,7 +493,7 @@ function vRegister() {
     <input class="field" data-bind="name" type="text" autocomplete="name" enterkeyhint="next" placeholder="Nome e sobrenome" value="${esc(S.name)}" aria-label="Nome e sobrenome">
     <p class="lbl">Escolha seu PIN</p>${pinField('np1', 'Escolha seu PIN')}
     <p class="lbl">Repita o PIN</p>${pinField('np2', 'Repita o PIN', S.pinBad === 'np2')}
-    ${S.regErr ? `<p class="err in" role="alert">${esc(S.regErr)}</p>` : ''}
+    ${S.regErr ? `<p class="err in" role="alert">${esc(friendlyError(S.regErr))}</p>` : ''}
     <p class="hint">${PIN_RULE} Ninguém mais vê seu PIN, nem o organizador.</p>
     <p class="hint">Seu e-mail: <span style="color:var(--ink)">${esc(S.email)}</span></p>` });
 }
@@ -504,17 +504,17 @@ function vNewPin() {
     <p class="p">${S.via === 'email' ? 'E-mail confirmado.' : 'O organizador liberou um PIN novo para você.'} Escolha seu PIN novo. Seus votos continuam salvos.</p>
     <p class="lbl">PIN novo</p>${pinField('np1', 'PIN novo')}
     <p class="lbl">Repita o PIN</p>${pinField('np2', 'Repita o PIN', S.pinBad === 'np2')}
-    ${S.regErr ? `<p class="err in" role="alert">${esc(S.regErr)}</p>` : ''}
+    ${S.regErr ? `<p class="err in" role="alert">${esc(friendlyError(S.regErr))}</p>` : ''}
     <p class="hint">${PIN_RULE}</p>` });
 }
 function vCode() {
-  return solo({ title: 'Código do e-mail', primary: { act: 'code', label: 'Confirmar', icon: I.check },
-    extra: `<button class="btn" data-act="sendcode">${I.refresh}Mandar outro código</button>`,
-    body: `${BRAND}<h1 class="title">Código do e-mail</h1>
-    <p class="p">Mandamos um código para <span style="color:var(--ink)">${esc(S.email)}</span>. Digite o código aqui.</p>
-    <input class="field" data-bind="code" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" placeholder="Código" value="${esc(S.code)}" aria-label="Código do e-mail" style="text-align:center;letter-spacing:.3em">
-    <p class="hint">${api.DEMO ? 'Na demonstração, o código é 000000.' : 'Não chegou? Olhe a caixa de spam ou mande outro código.'}</p>
-    ${S.codeErr ? `<p class="err">${esc(S.codeErr)}</p>` : ''}` });
+  return solo({ title: 'Confira o seu e-mail', primary: { act: 'code', label: 'Confirmar código', icon: I.check },
+    extra: `<button class="btn" data-act="sendcode">${I.refresh}Mandar outro e-mail</button>`,
+    body: `${BRAND}<h1 class="title">Confira o seu e-mail</h1>
+    <p class="p">Mandamos um e-mail para <span style="color:var(--ink)">${esc(S.email)}</span>. Toque no link dele, neste aparelho, para criar um PIN novo. Se o e-mail trouxer um código, digite aqui.</p>
+    <input class="field" data-bind="code" type="text" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="go" placeholder="Código (se veio no e-mail)" value="${esc(S.code)}" aria-label="Código do e-mail" style="text-align:center;letter-spacing:.3em">
+    <p class="hint">${api.DEMO ? 'Na demonstração, o código é 000000.' : 'Não chegou? Olhe a caixa de spam ou mande outro e-mail.'}</p>
+    ${S.codeErr ? `<p class="err">${esc(friendlyError(S.codeErr))}</p>` : ''}` });
 }
 function vRules() {
   return solo({ title: T().before, primary: { act: 'rulesgo', label: T().start, icon: I.next, off: !S.rulesOk }, wide: 'style="max-width:1000px;gap:24px"',
@@ -894,10 +894,14 @@ setInterval(() => {
     S.clockOffset = Date.parse(S.settings.now) - Date.now(); // relógio do servidor
     computePhase();
     S.finals = await api.getFinalists();
+    // voltou pelo link do "Esqueci meu PIN": o e-mail já está confirmado, direto para o PIN novo
+    const viaLink = await api.linkEmail();
+    if (viaLink === 'erro') toast('O link do e-mail venceu. Peça outro em Esqueci meu PIN.');
+    else if (viaLink && S.phase) return go('newpin', { dir: 'i', email: viaLink, via: 'email', np1: '', np2: '', regErr: '' });
     go('welcome', { dir: 'i' });
   } catch (e) {
     // Site ainda sem banco: avisa e oferece a demonstração (útil para testar no computador)
-    app.innerHTML = bg() + `<section class="center"><div class="col in"><h1 class="title">${api.CONFIGURED ? 'Ops' : 'Quase lá'}</h1><p class="p">${esc(e.message)}</p>
+    app.innerHTML = bg() + `<section class="center"><div class="col in"><h1 class="title">${api.CONFIGURED ? 'Ops' : 'Quase lá'}</h1><p class="p">${esc(friendlyError(e.message))}</p>
       ${api.CONFIGURED ? '<p class="hint">Tente de novo em instantes.</p>' : api.DEMO_ENABLED ? `<button class="btn accent big" data-act="demoopen">${I.play}Abrir demonstração</button>` : '<p class="hint">O passo a passo está no README do projeto.</p>'}</div></section>`;
     app.querySelector('[data-act=demoopen]')?.addEventListener('click', e => { e.stopPropagation(); S.settings = { edition: '' }; go('demoauth', { demoErr: '' }); });
   }

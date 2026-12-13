@@ -59,7 +59,7 @@ web/                       → o site publicado
   js/tutorial.js           → aba "Como usar" do painel
   js/i18n.js, en.js        → idioma: o tradutor da tela e o dicionário português → inglês
   js/lite.js               → versão leve (por aparelho)
-supabase/                  → scripts do banco (rode na ordem: 01 a 07)
+supabase/                  → scripts do banco (rode só o instalar.sql, que junta os arquivos 01 a 08)
 scripts/                   → servidor local, gerador do banco de filmes e das vozes
 dados/                     → listas de filmes e instruções do gerador (veja dados/LEIA-ME.md)
 abrir-site.bat             → abre o site no computador
@@ -75,12 +75,11 @@ gerar-banco.bat, gerar-vozes.bat
 
 ### 1. 🗄️ Supabase
 1. Crie um projeto grátis em [supabase.com](https://supabase.com).
-2. No **SQL Editor**, rode os scripts de `supabase/` na ordem: `01_schema.sql`, `02_cerimonia.sql`, `03_seguranca.sql`, `04_premiacao.sql`, `05_pin.sql`, `06_extras.sql` e `07_primeiro_admin.sql`. Todos podem ser rodados de novo sem apagar nada.
+2. No **SQL Editor** (menu da esquerda), clique em **New query**, cole todo o conteúdo do arquivo `supabase/instalar.sql` e clique em **Run**. Ele junta todos os outros arquivos da pasta. Se o Supabase avisar de "operações destrutivas", confirme: o arquivo não apaga dados e pode ser rodado de novo depois de uma atualização.
    O último mostra, como resultado, o seu **código de administrador** (`XXXX-XXXX`). Anote: só quem tem acesso ao projeto do Supabase o vê.
 3. Em **Authentication → Providers/Sign In**, deixe só e-mail e senha, com **Confirm email** ligado.
-4. Em **Authentication → Emails → Templates**, faça o e-mail mostrar o **código** (o site pede o código quando alguém esqueceu o PIN; o Supabase, por padrão, manda só um link):
-   - **Magic Link:** assunto `Seu código do Nauan Awards` e corpo `<h2>Seu código</h2><p>Digite este código no site: <strong>{{ .Token }}</strong></p>`.
-   - **Confirm signup:** mantenha o link (é ele que confirma a conta de admin) e acrescente `<p>Seu código: <strong>{{ .Token }}</strong></p>`.
+4. Em **Authentication → URL Configuration**, ponha o link do site em **Site URL** (por exemplo, `https://seu-usuario.github.io/nauan-awards/`) e o mesmo link com `**` no fim em **Redirect URLs**. É para lá que levam os links dos e-mails: a confirmação da conta de admin e o "Esqueci meu PIN".
+   Os e-mails do Supabase já funcionam como vêm: quem esqueceu o PIN toca no link e cria um PIN novo. (Opcional: pôr `{{ .Token }}` no modelo *Magic Link*, em Authentication → Emails, faz o e-mail trazer também um código para digitar.)
 5. Em **Project Settings → API**, copie a *Project URL* e a chave *anon/publishable* para `web/js/config.js`. Essa chave pode ficar pública: quem protege os dados são as regras do banco. **Nunca** coloque a chave `service_role` no site.
 
 ### 2. 🔑 Primeiro acesso ao painel

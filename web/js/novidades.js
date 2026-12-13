@@ -8,6 +8,10 @@ import { bg } from './ui.js';
 export const VERSION = '2026.12.13';
 const NOTES = {
   '2026.12.13': [
+    'Login mais esperto: depois de criar a conta, o painel entra sozinho quando o e-mail é confirmado, e lembra o seu e-mail',
+    'Banco num arquivo só: supabase/instalar.sql junta todos os outros',
+    'Esqueci meu PIN funciona com o link que o Supabase manda, sem configurar nada',
+    'Avisos e erros com letra maiúscula e em português claro',
     'Campos de senha com o olho, para ver o que foi digitado',
     'Na entrada do painel, os botões ficam em duas colunas',
     'Idioma: português ou inglês, em Configurações → Este aparelho (no site, na tela inicial e no menu); sem escolha, segue o idioma do navegador',

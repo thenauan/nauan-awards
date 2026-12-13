@@ -1399,7 +1399,7 @@ html.lite .vst.rec svg{animation-duration:1.1s!important}
 .duo>.inline-act{display:flex}
 .duo>.btn.big,.duo>.inline-act>.btn.big{min-height:44px}
 .duo>:nth-child(odd):last-child{grid-column:1/-1}
-@media (max-width:1023px){.duo>:nth-child(odd):last-child{grid-column:auto}.duo>:nth-child(even):last-child{grid-column:1/-1}}
+@media (max-width:1023px){.duo:has(>.inline-act)>:nth-child(odd):last-child{grid-column:auto}.duo:has(>.inline-act)>:nth-child(even):last-child{grid-column:1/-1}}
 /* senha com o olho para mostrar ou esconder */
 .pwf{position:relative;display:block;width:100%}
 .pwf>.field{padding:0 52px}
