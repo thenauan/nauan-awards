@@ -59,7 +59,7 @@ web/                       → o site publicado
   js/tutorial.js           → aba "Como usar" do painel
   js/i18n.js, en.js        → idioma: o tradutor da tela e o dicionário português → inglês
   js/lite.js               → versão leve (por aparelho)
-supabase/                  → scripts do banco (rode só o instalar.sql, que junta os arquivos 01 a 08)
+supabase/                  → scripts do banco (rode só o instalar.sql, que junta todos os outros)
 scripts/                   → servidor local, gerador do banco de filmes e das vozes
 dados/                     → listas de filmes e instruções do gerador (veja dados/LEIA-ME.md)
 abrir-site.bat             → abre o site no computador
@@ -135,8 +135,6 @@ No site publicado (GitHub Pages), o painel também pode ser instalado pelo naveg
 
 ### 🧪 Testar no computador
 Dê dois cliques em **`abrir-site.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele abre o site em `http://localhost:5501`.
-
-
 
 ## 🛡️ Segurança
 

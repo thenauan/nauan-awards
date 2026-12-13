@@ -1407,3 +1407,32 @@ html.lite .vst.rec svg{animation-duration:1.1s!important}
 .pw-eye svg{width:18px;height:18px}
 @media (hover:hover){.pw-eye:hover{color:var(--ink);scale:1.08}}
 .pw-eye:active{scale:.92}
+/* configuração inicial: botões sempre à vista (topo no computador, base no celular), conteúdo rola entre eles */
+.setup .setup-in{justify-content:flex-start;max-width:900px;padding:calc(104px + env(safe-area-inset-top)) 32px 48px}
+.setup-nav{position:fixed;z-index:3;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:calc(20px + env(safe-area-inset-top)) 32px 28px;background:linear-gradient(to bottom,rgba(0,0,0,.55),rgba(0,0,0,.25) 65%,transparent);pointer-events:none}
+.setup-nav>*{pointer-events:auto}
+.setup-nav>.btn{height:44px;padding:0 18px;font-size:15px;max-width:100%;min-width:0}
+.setup-nav>.btn:first-child{justify-self:start}.setup-nav>.btn:last-child{justify-self:end}
+.setup-nav .setup-dots{margin:0}
+.setup-models{max-width:860px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:2px}
+.setup .setup-form{max-width:560px}
+@media (max-height:760px) and (min-width:1024px){
+  .setup .setup-in{padding-top:88px;gap:6px}.setup .ovl-brand{font-size:24px}
+  .setup .ovl-t{font-size:calc(21px*var(--fs))}.setup .ovl-sub{font-size:calc(14px*var(--fs))}
+  .setup .setup-form{gap:10px;margin-top:8px}.setup .setup-models{margin-top:8px}.setup .setup-m{min-height:0;padding-top:6px;padding-bottom:6px}
+}
+@media (max-width:1023px){
+  .setup .setup-in{padding:calc(32px + env(safe-area-inset-top)) 20px calc(112px + env(safe-area-inset-bottom))}
+  .setup-nav{top:auto;bottom:0;padding:28px 16px calc(16px + env(safe-area-inset-bottom));gap:10px;background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,.3) 65%,transparent)}
+  .setup-nav>.btn{padding:0 14px}
+}
+html.lite .setup-nav{background:rgba(0,0,0,.55)}
+/* data da cerimônia na tela inicial do site */
+.cer-card{display:flex;align-items:center;gap:14px;padding:12px 20px 12px 14px;border-radius:999px;background:var(--g60);backdrop-filter:var(--blur3);-webkit-backdrop-filter:var(--blur3);box-shadow:var(--sh-xl);text-align:left;max-width:100%}
+.cer-card>svg{flex:none;width:36px;height:36px;padding:8px;border-radius:999px;background:var(--sel);color:var(--gold)}
+.cer-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cer-l{font:500 calc(12.5px*var(--fs))/1.2 var(--serif);color:var(--ink-3)}
+.cer-d{font:500 calc(15px*var(--fs))/1.3 var(--serif);color:var(--ink);overflow-wrap:anywhere}
+.home-links{justify-content:center;gap:4px;flex-wrap:nowrap;max-width:100%}
+.home-links>.btn{min-width:0;flex:0 1 auto}
+@media (max-width:560px){.home-links>.btn{padding:0 11px;gap:6px;font-size:13px}.home-links>.btn svg{width:15px;height:15px}}

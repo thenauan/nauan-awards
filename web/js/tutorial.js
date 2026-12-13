@@ -36,6 +36,7 @@ export const HELP = [
       ['Votação e bolão', 'Na votação, cada um vota nos finalistas; Melhor Filme é um ranking com eliminação. No bolão, cada um aposta em quem vai ganhar, e o placar conta os acertos.'],
     ],
     feats: [
+      ['trophy', 'Data da cerimônia', 'A data e o horário de Configurações → Festa e convite aparecem num cartão na tela inicial do site, para todos saberem quando é a cerimônia. O local e o endereço não aparecem: ficam só no convite. O cartão some um dia depois da festa.'],
       ['pause', 'Pausar tudo', 'A chave Pausar tudo, em Edição e datas, fecha o site na hora, em qualquer fase, para corrigir algo com calma.'],
       ['ordered', 'Ranking com eliminação', 'Em Melhor Filme, o último colocado sai a cada rodada e os votos dele passam para a próxima escolha de cada votante.'],
       ['globe', 'Pré-lista internacional', 'Os pré-selecionados de Filme Internacional vêm da aba de pré-lista do banco de sugestões, com o país do comitê de cada um.'],

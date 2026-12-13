@@ -9,7 +9,7 @@ import { ADMIN_EMAIL } from './config.js';
 import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField, friendlyError } from './ui.js';
 import * as api from './api.js';
 import { shareImage } from './share.js';
-import { ready as i18nReady, LANG, setLang, t } from './i18n.js';
+import { ready as i18nReady, LANG, LOCALE, setLang, t } from './i18n.js';
 await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { isLite, setLite } from './lite.js';
 import { mediaUrl } from './media.js';
@@ -420,6 +420,15 @@ function solo({ title, body, primary = null, back = true, left = '', extra = '',
     ${back ? backPill('backfix') : ''}${foot}`;
 }
 
+// Data da cerimônia (Configurações → Festa e convite): só a data e a hora; o local fica só com os admins.
+// Some um dia depois da festa.
+function cerCard(s) {
+  const at = Date.parse(s.party_at || ''); if (!at || nowMs() > at + 864e5) return '';
+  const d = new Date(at);
+  const day = d.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const hr = d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return `<div class="cer-card">${I.trophy}<span class="cer-tx"><span class="cer-l">Cerimônia</span><span class="cer-d" translate="no">${esc(day.charAt(0).toUpperCase() + day.slice(1))}${LANG === 'en' ? ' at ' : ', às '}${esc(hr)}</span></span></div>`;
+}
 function vWelcome() {
   const s = S.settings; const target = S.phase ? S.phaseEnd : (S.next && (!S.upNext || S.next[0] === S.upNext) ? S.next[1] : null);
   const diff = Math.max(0, (target || 0) - nowMs()); const p = n => String(n).padStart(2, '0');
@@ -436,8 +445,9 @@ function vWelcome() {
     body: `<div class="wtitle">${BRAND.replace('class="brand"', 'class="brand big"')}<h1 class="title">${esc(s.edition)}</h1></div>
     <div class="phase"><span class="dot"></span>${esc(chipTxt)}</div>
     ${cd ? `<p class="hint">${label}</p><div class="cd" id="cd">${cd.map(([v, u]) => `<div class="cdb"><span class="cdn">${v}</span><span class="cdu">${u}</span></div>`).join('')}</div>` : ''}
+    ${cerCard(s)}
     <p class="p" style="max-width:460px">${esc(s.notices)}</p>
-    <div class="row" style="justify-content:center;gap:4px"><a class="btn adm-link" href="admin.html">${I.lock}<span class="bl">Acesso do administrador</span></a>${langBtn()}</div>` , wide: 'style="max-width:560px;gap:22px"' });
+    <div class="row home-links"><a class="btn adm-link" href="admin.html">${I.lock}<span class="bl">Acesso do administrador</span></a>${langBtn()}</div>` , wide: 'style="max-width:560px;gap:22px"' });
 }
 function vEmail() {
   return solo({ title: 'Entrar', primary: { act: 'email', label: 'Continuar', icon: I.next },

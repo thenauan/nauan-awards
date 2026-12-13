@@ -1,4 +1,4 @@
--- Nauan Awards · instalação do banco num arquivo só (gerado a partir dos arquivos 01 a 08 desta pasta).
+-- Nauan Awards · instalação do banco num arquivo só (gerado a partir dos arquivos numerados desta pasta).
 -- Cole tudo no SQL Editor do Supabase e clique em Run. No fim aparece o seu código de administrador: anote.
 -- Pode rodar de novo quando quiser (por exemplo, depois de uma atualização): não apaga nada.
 
@@ -913,6 +913,23 @@ grant select on finalists to anon;
 -- números automáticos (histórico, cópias de segurança)
 grant usage, select on all sequences in schema public to authenticated;
 
+
+
+-- ==================== 09_data_cerimonia.sql ====================
+-- 09 · Data da cerimônia no site dos votantes
+-- O site passa a mostrar a data e o horário da cerimônia (o campo "Data e hora" de Configurações → Festa e convite).
+-- Só a data: o local e o endereço continuam visíveis apenas para os admins. Pode rodar de novo quando quiser.
+create or replace function public_settings() returns json
+language sql stable security definer set search_path = public, pg_temp as $$
+  select json_build_object(
+    'edition', edition, 'notices', notices, 'ceremony_info', ceremony_info,
+    'ind_start', ind_start, 'ind_end', ind_end, 'win_start', win_start, 'win_end', win_end,
+    'bolao_start', bolao_start, 'bolao_end', bolao_end, 'paused', paused, 'theme', theme, 'award', award,
+    'party_at', party_at, 'now', now())
+  from settings where id = 1;
+$$;
+revoke all on function public_settings() from public;
+grant execute on function public_settings() to anon, authenticated;
 
 
 -- ==================== 07_primeiro_admin.sql ====================

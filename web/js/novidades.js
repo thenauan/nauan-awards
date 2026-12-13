@@ -8,6 +8,8 @@ import { bg } from './ui.js';
 export const VERSION = '2026.12.13';
 const NOTES = {
   '2026.12.13': [
+    'Data da cerimônia na tela inicial do site (só a data e o horário; o local continua privado)',
+    'Configuração inicial com os botões fixos no topo (no celular, embaixo), sempre clicáveis, e com os modelos em colunas',
     'Instalador: o colocar-no-ar cria o Supabase, configura o login e publica o site, no Windows, Mac e Linux',
     'Entrada do painel com um botão só: o painel percebe se é o primeiro acesso e cria a conta',
     'Login mais esperto: depois de criar a conta, o painel entra sozinho quando o e-mail é confirmado, e lembra o seu e-mail',

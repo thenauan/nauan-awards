@@ -603,7 +603,7 @@ function tabConfig(part = 'edicao') {
   if (part === 'festa') return sec('Festa', `${t('party_place', 'Local', 'Ex.: Casa do Nauan')}<label>Data e hora<input class="f" type="datetime-local" data-k="party_at" value="${toLocal(s.party_at)}"></label>
       ${t('party_address', 'Endereço', 'Rua, número, bairro')}
       <label>Frase do convite<input class="f" data-k="invite_text" value="${esc(s.invite_text || '')}" placeholder="Te espero no Nauan Awards"></label>`,
-      'Só para o convite, na aba Divulgação. O site dos votantes não mostra data nem local da festa.') + save;
+      'A data e o horário aparecem na tela inicial do site, para todo mundo saber quando é a cerimônia. O local e o endereço ficam só no convite (aba Divulgação).') + save;
   return sec('Edição', `<label>Ano<input class="f" type="number" data-k="edition" value="${s.edition}"></label>
       ${swRow('Pausar tudo', `<select class="f" data-k="paused"><option value="false" ${!s.paused ? 'selected' : ''}>Não</option><option value="true" ${s.paused ? 'selected' : ''}>Sim</option></select>`, 'pause')}`)
     + sec('Datas das fases', `${f('ind_start', 'Indicações · início')}${f('ind_end', 'Indicações · fim')}${f('win_start', 'Votação · início')}${f('win_end', 'Votação · fim')}${f('bolao_start', 'Bolão · início')}${f('bolao_end', 'Bolão · fim')}`,
