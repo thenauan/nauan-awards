@@ -1,0 +1,11 @@
+# Avisa (e abre pull request) quando sair atualização de segurança das ações usadas na publicação
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly

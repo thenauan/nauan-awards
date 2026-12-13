@@ -1,0 +1,13 @@
+#!/bin/sh
+# Impede commit de segredos por engano (chave service_role do Supabase, token do TMDB, arquivo .env).
+# Ative uma vez com:  git config core.hooksPath .githooks
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+[ -z "$staged" ] && exit 0
+if echo "$staged" | grep -qE '(^|/)\.env$|00_pin_privado\.sql$'; then
+  echo "Bloqueado: .env ou arquivo privado no commit. Tire com: git restore --staged <arquivo>"; exit 1
+fi
+if git diff --cached -U0 -- $staged | grep -E '^\+' | grep -qiE 'service_role|TMDB_TOKEN=.+|sb_secret_|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}'; then
+  if git diff --cached -U0 -- $staged | grep -E '^\+' | grep -iE 'eyJ[A-Za-z0-9_-]{20,}\.' | grep -q 'SUPABASE_ANON_KEY'; then exit 0; fi
+  echo "Bloqueado: parece haver uma chave secreta no commit (service_role, token do TMDB ou JWT). Confira antes de continuar."; exit 1
+fi
+exit 0

@@ -1,0 +1,25 @@
+Nauan Awards · assets para montar peças à mão (Canva e afins)
+
+logos/
+  nauan-awards-*.png             a marca numa linha, sem fundo: dourado (padrão), preto e branco
+  nauan-awards-empilhado-*.png   a marca em duas linhas desencontradas (como na abertura da apresentação)
+  *-com-fundo*.png               a marca dourada sobre o fundo da interface (paisagem e story)
+icone/
+  icone-*.png / .svg             o ícone: o A com a estatueta vazada (o SVG aumenta sem perder qualidade)
+  icone-com-fundo.png            o ícone sobre o fundo da interface
+fundos/
+  fundo-*.png                    o fundo da interface (orbes dourados desfocados): story, paisagem, quadrado e retrato
+molduras/
+  anel-redondo.png / anel-capsula.png   o anel dourado, com o centro transparente: ponha a foto por baixo
+  forma-*-dourada.png                    a forma cheia em dourado: no Canva, use como moldura/máscara da foto
+  traco-dourado.png                      o traço fino embaixo do nome da categoria
+
+Cores
+  Dourado (marca, nomes das categorias)  #E8B04A
+  Dourado claro (títulos)                #F3C66E
+  Amarelo claro (o texto mais claro; nunca branco)  #F6DFA4
+  Fundo escuro                           #0A0705
+Fontes (Google Fonts, também no Canva)
+  Montserrat: só a marca (NAUAN em Bold, AWARDS em Light, espaçamento entre letras de 200)
+  Josefin Sans: todo o resto (títulos em SemiBold, textos em Regular)
+A marca é a única coisa escrita toda em maiúsculas.

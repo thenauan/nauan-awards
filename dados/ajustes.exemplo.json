@@ -1,0 +1,23 @@
+{
+  "_comentario": "Copie para ajustes.json. Use o título exatamente como está na lista da Academia (ou o número do TMDB).",
+  "filmes": {
+    "Título que achou o filme errado": 1064213,
+    "Título que não deve entrar": null
+  },
+  "titulos": {
+    "Some Indie Film": "Título brasileiro que o TMDB ainda não tem"
+  },
+  "roteiro": {
+    "Nome do filme no app": "radap"
+  },
+  "creditos": {
+    "Ainda Estou Aqui": {
+      "producao": "Maria Carlota Bruno, Rodrigo Teixeira",
+      "roteiro": "Murilo Hauser, Heitor Lorega",
+      "baseado": "no livro Ainda Estou Aqui, de Marcelo Rubens Paiva"
+    }
+  },
+  "compositores": {
+    "El Mal - Emilia Pérez": "Clément Ducol, Camille, Jacques Audiard"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Nauan Awards · Cerimônia</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://image.tmdb.org https://*.supabase.co; media-src 'self' blob: data: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'self'; form-action 'none'; object-src 'none'; manifest-src 'self' blob:; worker-src 'self';">
+<meta name="referrer" content="no-referrer">
+<script src="js/guard.js"></script>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/ceremony.css">
+</head>
+<body>
+<div id="stage" tabindex="0">
+  <div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i><i class="orb o4"></i><i class="orb o5"></i><div class="veil"></div><div class="shine"><i></i><i></i></div></div>
+  <div id="slides"></div>
+  <div class="fx holofotes" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="fx feixes" aria-hidden="true"><i style="--t:11s;--d:0s"></i><i style="--t:15s;--d:-7s;width:100px"></i></div>
+  <div class="fx circulos" aria-hidden="true"><i style="--x:16%;--y:28%;--s:400px;--t:13s;--d:0s"></i><i style="--x:84%;--y:70%;--s:480px;--t:15s;--d:-5s"></i><i style="--x:74%;--y:16%;--s:320px;--t:12s;--d:-8.5s"></i><i style="--x:22%;--y:82%;--s:360px;--t:14s;--d:-2.5s"></i></div>
+  <div class="fx reflexos" aria-hidden="true"><i style="--w:900px;--y:22%;--t:9s;--d:0s;--x0:-120px"></i><i style="--w:640px;--y:58%;--t:11s;--d:-4s;--x0:140px"></i><i style="--w:1100px;--y:80%;--t:13s;--d:-8s;--x0:-80px"></i><i style="--w:520px;--y:38%;--t:10s;--d:-2s;--x0:100px"></i></div>
+  <div class="sweep" id="sweep" aria-hidden="true"></div>
+  <div class="ctrl" id="ctrl"></div>
+</div>
+<script type="module" src="js/ceremony.js"></script>
+</body>
+</html>

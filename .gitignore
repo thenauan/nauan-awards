@@ -1,0 +1,10 @@
+# Antiga fórmula do PIN (não é mais usada: o PIN agora é aleatório); nunca publicar
+supabase/00_pin_privado.sql
+.env
+node_modules/
+.DS_Store
+# Gerador do banco de filmes: cache das consultas e textos extraídos dos PDFs
+dados/.cache/
+dados/*.extraido.txt
+# atalho do app neste computador (instalar-app.bat): ícone e lista de atalhos
+app/

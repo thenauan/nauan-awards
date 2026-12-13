@@ -1,0 +1,13 @@
+{
+  "name": "nauan-awards",
+  "private": true,
+  "type": "module",
+  "description": "Site de indicações e votação do Nauan Awards. O site (pasta web) não precisa de instalação; isto é só para o gerador do banco de filmes ler PDF.",
+  "scripts": {
+    "dados": "node scripts/build-db.mjs",
+    "servidor": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "pdfjs-dist": "4.10.38"
+  }
+}
