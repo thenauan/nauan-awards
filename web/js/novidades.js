@@ -8,6 +8,8 @@ import { bg } from './ui.js';
 export const VERSION = '2026.12.13';
 const NOTES = {
   '2026.12.13': [
+    'Instalador: o colocar-no-ar cria o Supabase, configura o login e publica o site, no Windows, Mac e Linux',
+    'Entrada do painel com um botão só: o painel percebe se é o primeiro acesso e cria a conta',
     'Login mais esperto: depois de criar a conta, o painel entra sozinho quando o e-mail é confirmado, e lembra o seu e-mail',
     'Banco num arquivo só: supabase/instalar.sql junta todos os outros',
     'Esqueci meu PIN funciona com o link que o Supabase manda, sem configurar nada',

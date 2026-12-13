@@ -51,7 +51,7 @@ export function friendlyError(m) {
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Sem conexão com o servidor. Confira a internet e tente de novo.';
   if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
   if (/Email not confirmed/i.test(m)) return 'Falta confirmar o e-mail: toque no link que chegou na sua caixa de entrada (olhe também o spam).';
-  if (/User already registered/i.test(m)) return 'Este e-mail já tem conta. Toque em Já tenho conta e entre com a senha.';
+  if (/User already registered/i.test(m)) return 'Este e-mail já tem conta. Entre com a senha dele.';
   if (/JWT expired|refresh token/i.test(m)) return 'A sessão venceu. Entre de novo.';
   return capFirst(m);
 }

@@ -306,10 +306,11 @@ export const HELP = [
     id: 'publicar', t: 'Colocar no ar', ic: 'globe',
     intro: 'O app tem duas partes: o banco de dados, que recebe os votos (Supabase, grátis), e o site, que quem vota abre pelo link. O site é só um conjunto de arquivos (a pasta web): qualquer hospedagem de site estático serve, com ou sem GitHub.',
     steps: [
+      ['O jeito fácil: o instalador', 'Na pasta do app, rode colocar-no-ar.bat (Windows), colocar-no-ar.command (Mac) ou sh colocar-no-ar.sh (Linux); precisa do Node.js. Ele pede uma chave do Supabase (supabase.com/dashboard/account/tokens → Generate new token) e, para publicar, uma do GitHub (github.com/settings/tokens/new, com repo e workflow marcados). Ele cria o banco, configura o login, publica o site e mostra o link e o código de administrador. Os passos abaixo são o jeito manual.'],
       ['Crie o banco no Supabase', 'Em supabase.com, crie um projeto grátis e rode, no SQL Editor, o arquivo supabase/instalar.sql. No fim aparece o seu código de administrador. Em Project Settings → API, copie o endereço e a chave anon para o web/js/config.js.'],
       ['Diga ao Supabase o endereço do site', 'Em Authentication → URL Configuration, ponha o link do site em Site URL e o mesmo link com ** no fim em Redirect URLs. É para lá que levam os links dos e-mails (confirmação da conta de admin e Esqueci meu PIN).'],
       ['Escolha onde pôr o site', 'Sem GitHub, o jeito mais simples é o Netlify Drop (app.netlify.com/drop): arraste a pasta web para a página e ele devolve um link na hora. Com GitHub, use o GitHub Pages. Também servem o Cloudflare Pages e o Vercel, entre outros.'],
-      ['Entre no painel', 'Abra o link do site com /admin.html no fim, toque em Primeiro acesso, crie a conta e digite o código de administrador.'],
+      ['Entre no painel', 'Abra o link do site com /admin.html no fim, digite o seu e-mail e escolha uma senha (o painel cria a conta sozinho), toque no link que chega no e-mail e digite o código de administrador.'],
       ['Mande o link para quem vota', 'O link do site (sem /admin.html) é o que vai para os amigos. O painel e a apresentação ao vivo ficam só com você.'],
     ],
     feats: [

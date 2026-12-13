@@ -291,7 +291,7 @@ function vWait(err = '') {
   const c = A.pending;
   el.innerHTML = `${bg()}<section class="center"><div class="col in">
     ${BRAND}<h1 class="title">Confirme o seu e-mail</h1>
-    <p class="p">Mandamos um link para <span style="color:var(--ink)">${esc(c.em)}</span>. Toque nele (pode ser no celular) e volte aqui: o painel entra sozinho, sem digitar de novo.</p>
+    <p class="p">Primeiro acesso: mandamos um link para <span style="color:var(--ink)">${esc(c.em)}</span>. Toque nele (pode ser no celular) e volte aqui: o painel entra sozinho, sem digitar de novo.</p>
     ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
     <div class="duo"><button class="btn" data-a="resend">${I.mail}<span class="bl">Mandar de novo</span></button><button class="btn" data-a="loginmode" data-v="entrar">${I.user}<span class="bl">Usar outra conta</span></button></div>
     <p class="hint">Não chegou? Olhe a caixa de spam. O e-mail vem do Supabase, o serviço que guarda os dados da premiação.</p></div></section>
@@ -301,24 +301,23 @@ function vWait(err = '') {
 function vLogin(err = '', mode = A.loginMode || 'entrar') {
   stopWait(); if (mode !== 'confirmar') A.pending = null;
   A.loginMode = mode;
-  const create = mode === 'criar', code = mode === 'codigo';
-  const enter = `<button class="btn accent big" data-a="${code ? 'claim' : create ? 'signup' : 'login'}">${code ? I.check : I.lock}<span class="bl">${code ? 'Confirmar código' : create ? 'Criar conta de admin' : 'Entrar como admin'}</span></button>`;
+  const code = mode === 'codigo';
+  const enter = `<button class="btn accent big" data-a="${code ? 'claim' : 'login'}">${code ? I.check : I.lock}<span class="bl">${code ? 'Confirmar código' : 'Entrar'}</span></button>`;
   const backBtn = cls => `<a class="btn back ${cls}" href="index.html" aria-label="Voltar para o site">${I.back}<span class="bt">Site</span></a>`;
   const fields = code
     ? `<p class="p">Falta o código de administrador. Ele não chega por e-mail: quem criou o banco o vê no Supabase, no fim do resultado do supabase/instalar.sql; quem já é admin o vê em Configurações → Administradores.</p>
       <input class="field" id="code" placeholder="Código (ex.: ABCD-2345)" autocomplete="one-time-code" autocapitalize="characters" enterkeyhint="go">`
-    : `<p class="p">${create ? 'Crie a sua conta. Depois, o painel pede o código de administrador.' : 'Entre com a conta de administrador.'}</p>
+    : `<p class="p">Digite o seu e-mail e a sua senha. Primeira vez? Escolha uma senha: o painel percebe sozinho e cria a sua conta.</p>
       <input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username" value="${esc(lastEmail())}">
-      ${pwField(`id="pw" placeholder="${create ? 'Crie uma senha (mínimo 8 caracteres)' : 'Senha'}" autocomplete="${create ? 'new-password' : 'current-password'}" enterkeyhint="go"`)}`;
+      ${pwField(`id="pw" placeholder="Senha (mínimo 8 caracteres)" autocomplete="current-password" enterkeyhint="go"`)}`;
   el.innerHTML = `${bg()}<section class="center"><div class="col in">
-    ${BRAND}<h1 class="title">${code ? 'Código de administrador' : create ? 'Primeiro acesso' : 'Painel do admin'}</h1>
+    ${BRAND}<h1 class="title">${code ? 'Código de administrador' : 'Painel do admin'}</h1>
     ${fields}
     ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
     <div class="duo">${code ? `<span class="inline-act">${enter}</span><button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>`
-      : `<span class="inline-act">${enter}</span><button class="btn" data-a="loginmode" data-v="${create ? 'entrar' : 'criar'}">${create ? I.lock : I.plus || I.users}<span class="bl">${create ? 'Já tenho conta' : 'Primeiro acesso'}</span></button>
-         <button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>
+      : `<span class="inline-act">${enter}</span><button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>
          ${DEMO_ENABLED ? `<button class="btn" data-a="demoenter">${I.play}<span class="bl">Modo de teste</span></button>` : ''}`}</div>
-    <p class="hint">Primeira vez? Toque em Primeiro acesso, crie a conta e digite o código de administrador que apareceu no fim do supabase/instalar.sql. Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
+    <p class="hint">Na primeira vez, depois de confirmar o e-mail, o painel pede o código de administrador: ele aparece no fim do instalador (ou do supabase/instalar.sql). Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
     <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>Painel do admin</h2></div></div></header>
     ${backBtn('backfix')}${FBLUR}<div class="mbar solo">${backBtn('')}${enter}</div>${HBLUR}`;
   setTimeout(() => el.querySelector(code ? '#code' : lastEmail() ? '#pw' : '#em')?.focus(), 60);
@@ -1552,10 +1551,20 @@ el.addEventListener('click', async e => {
     if (a === 'login') {
       const em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
       if (!em || !pw) return vLogin('Digite o e-mail e a senha.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return vLogin('Digite um e-mail válido.');
       const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
-      if (error && /confirm/i.test(error.message)) { keepEmail(em); A.pending = { em, pw }; return vWait(); }
-      if (error) return vLogin('E-mail ou senha incorretos.');
-      keepEmail(em); return start();
+      if (!error) { keepEmail(em); return start(); }
+      if (/confirm/i.test(error.message)) { keepEmail(em); A.pending = { em, pw }; return vWait(); }
+      if (!/invalid/i.test(error.message)) return vLogin(error.message);
+      // senha não confere: ou a conta não existe (primeiro acesso: cria) ou a senha está errada.
+      // O Supabase não conta quem já tem conta; ao tentar criar, uma conta que já existe volta sem "identities".
+      if (pw.length < 8) return vLogin(lastEmail() === em ? 'Senha incorreta.' : 'Senha incorreta. Se é o seu primeiro acesso, escolha uma senha com pelo menos 8 caracteres.');
+      const { data, error: e2 } = await sb.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: location.href.split('#')[0].split('?')[0] } });
+      if (e2) return vLogin(/not allowed|disabled/i.test(e2.message) ? 'Senha incorreta. (Contas novas estão desligadas no Supabase: Authentication → Sign In / Providers → Allow new users to sign up.)' : e2.message);
+      if (data?.user && Array.isArray(data.user.identities) && !data.user.identities.length) return vLogin('Senha incorreta.');
+      keepEmail(em);
+      if (data?.session) { toast('Conta criada.'); return start(); }
+      A.pending = { em, pw }; return vWait();
     }
     if (a === 'loginmode') return vLogin('', b.dataset.v);
     if (a === 'resend' && A.pending) {
