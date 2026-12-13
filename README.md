@@ -78,7 +78,10 @@ gerar-banco.bat, gerar-vozes.bat
 2. No **SQL Editor**, rode os scripts de `supabase/` na ordem: `01_schema.sql`, `02_cerimonia.sql`, `03_seguranca.sql`, `04_premiacao.sql`, `05_pin.sql`, `06_extras.sql` e `07_primeiro_admin.sql`. Todos podem ser rodados de novo sem apagar nada.
    O último mostra, como resultado, o seu **código de administrador** (`XXXX-XXXX`). Anote: só quem tem acesso ao projeto do Supabase o vê.
 3. Em **Authentication → Providers/Sign In**, deixe só e-mail e senha, com **Confirm email** ligado.
-4. Em **Project Settings → API**, copie a *Project URL* e a chave *anon/publishable* para `web/js/config.js`. Essa chave pode ficar pública: quem protege os dados são as regras do banco. **Nunca** coloque a chave `service_role` no site.
+4. Em **Authentication → Emails → Templates**, faça o e-mail mostrar o **código** (o site pede o código quando alguém esqueceu o PIN; o Supabase, por padrão, manda só um link):
+   - **Magic Link:** assunto `Seu código do Nauan Awards` e corpo `<h2>Seu código</h2><p>Digite este código no site: <strong>{{ .Token }}</strong></p>`.
+   - **Confirm signup:** mantenha o link (é ele que confirma a conta de admin) e acrescente `<p>Seu código: <strong>{{ .Token }}</strong></p>`.
+5. Em **Project Settings → API**, copie a *Project URL* e a chave *anon/publishable* para `web/js/config.js`. Essa chave pode ficar pública: quem protege os dados são as regras do banco. **Nunca** coloque a chave `service_role` no site.
 
 ### 2. 🔑 Primeiro acesso ao painel
 Abra `admin.html`, toque em **Primeiro acesso**, crie a sua conta e digite o código de administrador do passo anterior. Mesmo a primeira conta precisa dele: assim, ninguém que ache o site antes de você toma o painel.

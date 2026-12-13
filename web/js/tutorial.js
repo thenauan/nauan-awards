@@ -307,6 +307,7 @@ export const HELP = [
     intro: 'O app tem duas partes: o banco de dados, que recebe os votos (Supabase, grátis), e o site, que quem vota abre pelo link. O site é só um conjunto de arquivos (a pasta web): qualquer hospedagem de site estático serve, com ou sem GitHub.',
     steps: [
       ['Crie o banco no Supabase', 'Em supabase.com, crie um projeto grátis e rode, no SQL Editor, os arquivos da pasta supabase (01 a 07). O último mostra o seu código de administrador. Em Project Settings → API, copie o endereço e a chave anon para o web/js/config.js.'],
+      ['Ajuste os e-mails', 'Em Authentication → Emails, no modelo Magic Link, troque o texto por um que mostre o código: Seu código: {{ .Token }}. No modelo Confirm signup, acrescente a mesma linha. Sem isso, o Supabase manda só um link, e quem esqueceu o PIN não recebe o código.'],
       ['Escolha onde pôr o site', 'Sem GitHub, o jeito mais simples é o Netlify Drop (app.netlify.com/drop): arraste a pasta web para a página e ele devolve um link na hora. Com GitHub, use o GitHub Pages. Também servem o Cloudflare Pages e o Vercel, entre outros.'],
       ['Entre no painel', 'Abra o link do site com /admin.html no fim, toque em Primeiro acesso, crie a conta e digite o código de administrador.'],
       ['Mande o link para quem vota', 'O link do site (sem /admin.html) é o que vai para os amigos. O painel e a apresentação ao vivo ficam só com você.'],

@@ -1939,4 +1939,6 @@ export const EN = {"Preferencial (a ordem conta, como no Oscar)":"Preferential (
 "Esconder senha":"Hide password",
 "Este site ainda não está ligado ao Supabase. Preencha o web/js/config.js e publique de novo.":"This site isn't connected to Supabase yet. Fill in web/js/config.js and publish again.",
 "Campos de senha com o olho, para ver o que foi digitado":"Password fields have an eye button to see what you typed",
-"Na entrada do painel, os botões ficam em duas colunas":"On the panel sign-in screen, buttons sit in two columns"};
+"Na entrada do painel, os botões ficam em duas colunas":"On the panel sign-in screen, buttons sit in two columns",
+"Ajuste os e-mails":"Adjust the e-mails",
+"Em Authentication → Emails, no modelo Magic Link, troque o texto por um que mostre o código: Seu código: {{ .Token }}. No modelo Confirm signup, acrescente a mesma linha. Sem isso, o Supabase manda só um link, e quem esqueceu o PIN não recebe o código.":"In Authentication → Emails, in the Magic Link template, replace the text with one that shows the code: Your code: {{ .Token }}. In the Confirm signup template, add the same line. Without it, Supabase only sends a link, and whoever forgot their PIN gets no code."};
