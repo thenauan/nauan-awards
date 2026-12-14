@@ -12,7 +12,7 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 
 # apaga os atalhos feitos antes (o nome pode ter mudado)
 if (Test-Path $list) { Get-Content $list -Encoding UTF8 | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | ForEach-Object { Remove-Item -LiteralPath $_ -Force } }
-if ($Remover) { Remove-Item -LiteralPath $list, (Join-Path $dir 'pastas.txt') -Force -ErrorAction SilentlyContinue; Write-Host '  Atalhos removidos.'; exit 0 }
+if ($Remover) { Remove-Item -LiteralPath $list, (Join-Path $dir 'pastas.txt') -Force -ErrorAction SilentlyContinue; Write-Host '  Shortcuts removed.'; exit 0 }
 
 # as pastas da instalacao valem para as proximas vezes (o servidor refaz o atalho no mesmo lugar)
 if (-not $PSBoundParameters.ContainsKey('Pastas') -and (Test-Path $folderFile)) { $Pastas = @(Get-Content $folderFile -Encoding UTF8 | Where-Object { $_ }) }
@@ -39,4 +39,4 @@ foreach ($d in $Pastas) {
   $made += $p
 }
 Set-Content -LiteralPath $list -Value $made -Encoding UTF8
-Write-Host "  Atalho '$Nome' criado na area de trabalho e no menu Iniciar."
+Write-Host "  Shortcut '$Nome' created on the desktop and in the Start menu."

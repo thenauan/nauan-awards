@@ -14,7 +14,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
-if (typeof fetch !== 'function') { console.log('\n  Este instalador precisa do Node.js 18 ou mais novo: atualize em https://nodejs.org e rode de novo.\n'); process.exit(1); }
+if (typeof fetch !== 'function') { console.log('\n  This installer needs Node.js 18 or newer: update it at https://nodejs.org and run it again.\n'); process.exit(1); }
 const SB_API = process.env.NA_SUPABASE_API || 'https://api.supabase.com';
 const GH_API = process.env.NA_GITHUB_API || 'https://api.github.com';
 const GH_GIT = process.env.NA_GITHUB_GIT || 'https://github.com';
@@ -33,7 +33,7 @@ async function ask(q, { hidden = false, def = '' } = {}) {
   const label = '  ' + q + (def ? ` [${def}]` : '') + ': ';
   if (!process.stdin.isTTY) {
     if (!lines) { let t = ''; for await (const c of process.stdin) t += c; lines = t.split(/\r?\n/); }
-    process.stdout.write(label + (hidden ? '(oculto)' : '') + '\n');
+    process.stdout.write(label + (hidden ? '(hidden)' : '') + '\n');
     return (lines.shift() ?? '').trim() || def;
   }
   return new Promise(res => {
@@ -42,7 +42,7 @@ async function ask(q, { hidden = false, def = '' } = {}) {
     rl.question(label, a => { rl.close(); res(a.trim() || def); });
   });
 }
-const yes = async (q, def = 's') => /^s/i.test(await ask(q + ' (s/n)', { def }));
+const yes = async (q, def = 'y') => /^[ys]/i.test(await ask(q + ' (y/n)', { def }));
 
 // ---------- Supabase (Management API) ----------
 let SBT = '';
@@ -69,44 +69,44 @@ async function writeConfig(ref, key) {
 
 async function createProject() {
   const orgs = await sb('/v1/organizations');
-  if (!orgs?.length) stop('Sua conta do Supabase ainda não tem uma organização. Entre em supabase.com, crie uma (é grátis) e rode de novo.');
+  if (!orgs?.length) stop('Your Supabase account has no organization yet. Go to supabase.com, create one (it is free) and run this again.');
   let org = orgs[0];
   if (orgs.length > 1) {
     orgs.forEach((o, i) => say(`${i + 1}. ${o.name}`));
-    org = orgs[(parseInt(await ask('Em qual organização criar', { def: '1' }), 10) || 1) - 1] || orgs[0];
+    org = orgs[(parseInt(await ask('Which organization should it go in', { def: '1' }), 10) || 1) - 1] || orgs[0];
   }
-  const name = await ask('Nome do projeto no Supabase', { def: basename(ROOT).replace(/-limpo$/, '') });
-  say('Região: sa-east-1 é São Paulo. Outras: us-east-1 (EUA), eu-west-2 (Londres), ap-southeast-1 (Singapura).');
-  const region = await ask('Região', { def: 'sa-east-1' });
+  const name = await ask('Project name on Supabase', { def: basename(ROOT).replace(/-limpo$/, '') });
+  say('Region (pick the one closest to your guests): us-east-1 (USA), sa-east-1 (São Paulo, Brazil), eu-west-2 (London), ap-southeast-1 (Singapore).');
+  const region = await ask('Region', { def: 'us-east-1' });
   const db_pass = randomBytes(18).toString('base64url'); // o app não usa a senha do banco; dá para trocar no painel do Supabase
-  step('Criando o projeto no Supabase…');
+  step('Creating the Supabase project…');
   let p;
   try { p = await sb('/v1/projects', { method: 'POST', body: { name, organization_slug: org.slug || org.id, region, db_pass } }); }
   catch (e) {
     if (e.status >= 500 || /limit|maximum|free/i.test(e.message)) throw e;
     p = await sb('/v1/projects', { method: 'POST', body: { name, organization_id: org.id, region, db_pass } });
   }
-  ok(`Projeto criado: ${p.name} (${p.id || p.ref})`);
+  ok(`Project created: ${p.name} (${p.id || p.ref})`);
   return p.id || p.ref;
 }
 async function waitReady(ref) {
-  step('Esperando o banco ficar pronto (costuma levar de 1 a 3 minutos)…');
+  step('Waiting for the database to be ready (it usually takes 1 to 3 minutes)…');
   for (let i = 0; i < 90; i++) {
     const p = await sb(`/v1/projects/${ref}`).catch(() => null);
-    if (p?.status === 'ACTIVE_HEALTHY') { try { await sql(ref, 'select 1'); ok('Banco pronto.'); return; } catch {} }
+    if (p?.status === 'ACTIVE_HEALTHY') { try { await sql(ref, 'select 1'); ok('Database ready.'); return; } catch {} }
     if (p?.status === 'INACTIVE' || p?.status === 'PAUSED') {
-      say('O projeto está pausado (o plano grátis pausa projetos parados). Reativando…');
+      say('The project is paused (the free plan pauses idle projects). Restoring it…');
       await sb(`/v1/projects/${ref}/restore`, { method: 'POST' }).catch(() => {});
     }
     process.stdout.write(i % 6 === 5 ? '.\n' : '.');
     await wait(10000);
   }
-  stop('O banco demorou demais para ficar pronto. Rode o instalador de novo daqui a pouco: ele continua de onde parou.');
+  stop('The database took too long to be ready. Run the installer again in a little while: it picks up where it left off.');
 }
 async function publicKey(ref) {
   const keys = await sb(`/v1/projects/${ref}/api-keys`);
   const k = keys.find(x => x.type === 'publishable') || keys.find(x => x.name === 'anon');
-  if (!k?.api_key || /service_role|secret/i.test(k.name + ' ' + (k.type || ''))) stop('Não achei a chave pública do projeto.');
+  if (!k?.api_key || /service_role|secret/i.test(k.name + ' ' + (k.type || ''))) stop('Could not find the project\'s public key.');
   return k.api_key;
 }
 
@@ -125,13 +125,13 @@ async function publish(owner, repo, pagesUrl) {
   // na pasta de desenvolvimento, publica a versão limpa (sem a demonstração e os rascunhos)
   let dir = ROOT;
   if (DEV) {
-    step('Gerando a versão limpa para publicar…');
+    step('Building the clean version to publish…');
     execFileSync(process.execPath, [join(ROOT, 'scripts', 'versao-limpa.mjs')], { stdio: 'pipe' });
     dir = resolve(ROOT, '..', basename(ROOT) + '-limpo');
-    ok('Versão limpa pronta.');
+    ok('Clean version ready.');
   }
-  step('Enviando os arquivos para o GitHub…');
-  try { git(dir, ['--version']); } catch { stop('Para enviar ao GitHub, instale o Git (git-scm.com) e rode de novo.'); }
+  step('Uploading the files to GitHub…');
+  try { git(dir, ['--version']); } catch { stop('To upload to GitHub, install Git (git-scm.com) and run this again.'); }
   if (!existsSync(join(dir, '.git'))) git(dir, ['init', '-q', '-b', 'main']);
   const me = await gh('/user');
   try { git(dir, ['config', 'user.name']); } catch { git(dir, ['config', 'user.name', me.name || me.login]); }
@@ -140,16 +140,16 @@ async function publish(owner, repo, pagesUrl) {
   // no Mac e no Linux, os atalhos (.command e .sh) precisam poder ser executados
   const runnable = (await readdir(dir)).filter(f => /\.(command|sh)$/.test(f)).concat((await readdir(join(dir, 'scripts')).catch(() => [])).filter(f => f.endsWith('.sh')).map(f => 'scripts/' + f));
   if (runnable.length) try { git(dir, ['update-index', '--chmod=+x', ...runnable]); } catch {}
-  try { git(dir, ['commit', '-q', '-m', 'Atualização da premiação']); } catch { /* nada mudou */ }
+  try { git(dir, ['commit', '-q', '-m', 'Update the awards site']); } catch { /* nada mudou */ }
   try { git(dir, ['push', '-q', `${GH_GIT.replace('://', `://x-access-token:${GHT}@`)}/${owner}/${repo}.git`, 'HEAD:main']); }
   catch (e) {
     const m = hide(e.stderr || e.message);
-    if (/rejected|fetch first|non-fast-forward/i.test(m)) stop('O repositório no GitHub tem arquivos que esta pasta não tem. Use um repositório novo (vazio) ou baixe o atual antes.');
-    if (/workflow/i.test(m)) stop('A chave do GitHub precisa da permissão "workflow" (além de "repo"). Crie outra com as duas marcadas.');
-    stop('Não deu para enviar ao GitHub: ' + m.trim().split('\n').pop());
+    if (/rejected|fetch first|non-fast-forward/i.test(m)) stop('The GitHub repository has files this folder does not have. Use a new (empty) repository or download the current one first.');
+    if (/workflow/i.test(m)) stop('The GitHub key needs the "workflow" permission (besides "repo"). Create another one with both ticked.');
+    stop('Could not upload to GitHub: ' + m.trim().split('\n').pop());
   }
-  ok('Arquivos enviados.');
-  step('Ligando o GitHub Pages…');
+  ok('Files uploaded.');
+  step('Turning on GitHub Pages…');
   let created = false;
   const pages = await gh(`/repos/${owner}/${repo}/pages`).catch(e => (e.status === 404 ? null : Promise.reject(e)));
   if (!pages) { await gh(`/repos/${owner}/${repo}/pages`, { method: 'POST', body: { build_type: 'workflow' } }); created = true; }
@@ -157,103 +157,103 @@ async function publish(owner, repo, pagesUrl) {
   // o envio pode ter chegado antes do Pages ligado: publica de novo
   if (created) { await wait(3000); await gh(`/repos/${owner}/${repo}/actions/workflows/pages.yml/dispatches`, { method: 'POST', body: { ref: 'main' } }).catch(() => {}); }
   await gh(`/repos/${owner}/${repo}`, { method: 'PATCH', body: { homepage: pagesUrl } }).catch(() => {});
-  ok('GitHub Pages ligado. O site fica pronto em 1 ou 2 minutos.');
+  ok('GitHub Pages is on. The site will be ready in 1 or 2 minutes.');
 }
 
 // ---------- o roteiro ----------
 async function main() {
   console.log('\n  ==============================================');
-  console.log('   Colocar a premiação no ar');
+  console.log('   Put your awards online');
   console.log('  ==============================================');
-  say('Este instalador cria e configura o banco no Supabase e, se você quiser, publica o site no GitHub Pages.');
-  say('Ele pede chaves de acesso: elas ficam só na memória enquanto ele roda e não são salvas em lugar nenhum.');
+  say('This installer creates and sets up the database on Supabase and, if you want, publishes the site on GitHub Pages.');
+  say('It asks for access keys: they only stay in memory while it runs and are not saved anywhere.');
 
   // 1. Supabase
   step('Supabase');
-  say('1. Entre em https://supabase.com (crie a conta, se ainda não tiver; é grátis).');
-  say('2. Abra https://supabase.com/dashboard/account/tokens e clique em "Generate new token".');
-  say('3. Dê um nome qualquer (por exemplo, instalador), clique em "Generate token" e copie a chave (começa com sbp_).');
-  SBT = await ask('Cole aqui a chave do Supabase', { hidden: true });
-  if (!SBT) stop('Sem a chave do Supabase não dá para continuar.');
-  try { await sb('/v1/organizations'); } catch (e) { stop(e.status === 401 ? 'Essa chave do Supabase não funcionou. Confira se copiou inteira (começa com sbp_) e rode de novo.' : 'Não deu para falar com o Supabase: ' + e.message); }
-  ok('Chave aceita.');
+  say('1. Go to https://supabase.com (sign up if you do not have an account yet; it is free).');
+  say('2. Open https://supabase.com/dashboard/account/tokens and click "Generate new token".');
+  say('3. Give it any name (for example, installer), click "Generate token" and copy the key (it starts with sbp_).');
+  SBT = await ask('Paste the Supabase key here', { hidden: true });
+  if (!SBT) stop('Without the Supabase key the installer cannot go on.');
+  try { await sb('/v1/organizations'); } catch (e) { stop(e.status === 401 ? 'That Supabase key did not work. Check that you copied all of it (it starts with sbp_) and run this again.' : 'Could not reach Supabase: ' + e.message); }
+  ok('Key accepted.');
 
   const cur = await readConfig();
   let ref = '';
   if (cur.ref) {
     const has = await sb(`/v1/projects/${cur.ref}`).then(() => true, () => false);
     if (has) {
-      say(`Este site já está ligado ao projeto ${cur.ref}.`);
-      if (await yes('Usar esse mesmo projeto (atualiza o banco sem apagar nada)?')) ref = cur.ref;
-    } else say(`O projeto do config.js (${cur.ref}) não está na sua conta: vou criar um novo.`);
+      say(`This site is already connected to the project ${cur.ref}.`);
+      if (await yes('Use that same project (updates the database without deleting anything)?')) ref = cur.ref;
+    } else say(`The project in config.js (${cur.ref}) is not in your account: a new one will be created.`);
   }
   if (!ref) ref = await createProject();
   await waitReady(ref);
 
-  step('Preparando o banco (tabelas, regras e funções)…');
+  step('Preparing the database (tables, rules and functions)…');
   const all = await readFile(join(ROOT, 'supabase', 'instalar.sql'), 'utf8').catch(() => null);
-  if (!all) stop('Não achei o arquivo supabase/instalar.sql nesta pasta.');
-  try { await sql(ref, all); } catch (e) { stop('O banco recusou o supabase/instalar.sql: ' + e.message); }
+  if (!all) stop('Could not find the file supabase/instalar.sql in this folder.');
+  try { await sql(ref, all); } catch (e) { stop('The database rejected supabase/instalar.sql: ' + e.message); }
   const code = (await sql(ref, "select value from private.secrets where name = 'admin_code'").catch(() => []))?.[0]?.value || '';
-  ok('Tabelas, regras e funções prontas.');
+  ok('Tables, rules and functions ready.');
 
   const key = await publicKey(ref);
   await writeConfig(ref, key);
-  ok('web/js/config.js preenchido com o endereço e a chave pública (a chave secreta nunca vai para o site).');
+  ok('web/js/config.js filled in with the address and the public key (the secret key never goes on the site).');
 
   // 2. GitHub (opcional)
-  step('GitHub (para publicar o site)');
-  say('Se quiser que eu publique o site no GitHub Pages:');
-  say('1. Entre em https://github.com (crie a conta, se ainda não tiver).');
-  say('2. Abra https://github.com/settings/tokens/new');
-  say('3. Em "Note", escreva instalador; em "Expiration", 7 days; marque "repo" e "workflow"; clique em "Generate token" e copie (começa com ghp_).');
-  say('Para pular esta parte, só aperte Enter.');
-  GHT = await ask('Cole aqui a chave do GitHub', { hidden: true });
+  step('GitHub (to publish the site)');
+  say('To have the site published on GitHub Pages:');
+  say('1. Go to https://github.com (sign up if you do not have an account yet).');
+  say('2. Open https://github.com/settings/tokens/new');
+  say('3. Under "Note" type installer; under "Expiration" choose 7 days; tick "repo" and "workflow"; click "Generate token" and copy it (it starts with ghp_).');
+  say('To skip this part, just press Enter.');
+  GHT = await ask('Paste the GitHub key here', { hidden: true });
   let site = '';
   if (GHT) {
-    let me; try { me = await gh('/user'); } catch (e) { stop(e.status === 401 ? 'Essa chave do GitHub não funcionou. Confira se copiou inteira e rode de novo.' : 'Não deu para falar com o GitHub: ' + e.message); }
-    ok(`Conta do GitHub: ${me.login}`);
+    let me; try { me = await gh('/user'); } catch (e) { stop(e.status === 401 ? 'That GitHub key did not work. Check that you copied all of it and run this again.' : 'Could not reach GitHub: ' + e.message); }
+    ok(`GitHub account: ${me.login}`);
     // sugestão: o nome da pasta, sem "-limpo" nem a versão do zip baixado (MyAwards-2026.12.14 → myawards)
-    const sug = basename(ROOT).replace(/-limpo$/, '').replace(/-(main|master)$/i, '').replace(/[-_ ]*v?\d+(\.\d+)+$/, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'minha-premiacao';
-    const repo = await ask('Nome do repositório', { def: sug });
+    const sug = basename(ROOT).replace(/-limpo$/, '').replace(/-(main|master)$/i, '').replace(/[-_ ]*v?\d+(\.\d+)+$/, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'my-awards';
+    const repo = await ask('Repository name', { def: sug });
     const exists = await gh(`/repos/${me.login}/${repo}`).then(() => true, e => (e.status === 404 ? false : Promise.reject(e)));
     const owner = me.login, low = owner.toLowerCase();
     site = repo.toLowerCase() === `${low}.github.io` ? `https://${low}.github.io/` : `https://${low}.github.io/${repo}/`;
     if (!exists) {
-      step('Criando o repositório…');
-      await gh('/user/repos', { method: 'POST', body: { name: repo, homepage: site, has_wiki: false, private: false, description: 'Premiação de cinema: votação online, painel do admin e cerimônia ao vivo.' } });
-      ok(`Repositório criado: github.com/${owner}/${repo} (público: o GitHub Pages grátis só publica repositório público; os votos e cadastros ficam no Supabase, não no GitHub).`);
-    } else ok(`Usando o repositório que já existe: github.com/${owner}/${repo}`);
+      step('Creating the repository…');
+      await gh('/user/repos', { method: 'POST', body: { name: repo, homepage: site, has_wiki: false, private: false, description: 'Awards site: online voting, admin panel and live ceremony.' } });
+      ok(`Repository created: github.com/${owner}/${repo} (public: free GitHub Pages only publishes public repositories; votes and sign-ups stay on Supabase, not on GitHub).`);
+    } else ok(`Using the existing repository: github.com/${owner}/${repo}`);
     await publish(owner, repo, site);
   } else {
-    say('Sem problemas. Se já sabe qual vai ser o link do site, digite (assim os e-mails de confirmação levam para ele).');
-    site = await ask('Link do site (Enter para pular)');
+    say('No problem. If you already know the site link, type it (so the confirmation e-mails point to it).');
+    site = await ask('Site link (Enter to skip)');
     if (site && !site.endsWith('/')) site += '/';
   }
 
   // 3. login e e-mails
-  step('Configurando o login e os e-mails…');
+  step('Setting up sign-in and e-mails…');
   const auth = { external_email_enabled: true, mailer_autoconfirm: false, external_anonymous_users_enabled: false, disable_signup: false };
   if (site) Object.assign(auth, { site_url: site, uri_allow_list: site + '**' });
-  try { await sb(`/v1/projects/${ref}/config/auth`, { method: 'PATCH', body: auth }); ok(site ? `Os links dos e-mails levam para ${site}` : 'Login por e-mail e senha, com confirmação do e-mail.'); }
-  catch (e) { say('Aviso: não deu para ajustar o login sozinho (' + e.message + '). Veja o passo do README "Authentication → URL Configuration".'); }
+  try { await sb(`/v1/projects/${ref}/config/auth`, { method: 'PATCH', body: auth }); ok(site ? `E-mail links point to ${site}` : 'Sign-in with e-mail and password, with e-mail confirmation.'); }
+  catch (e) { say('Note: could not set up sign-in automatically (' + e.message + '). See the README step "Authentication → URL Configuration".'); }
 
   // fim
   console.log('\n  ==============================================');
-  console.log('   Pronto!');
+  console.log('   Done!');
   console.log('  ==============================================');
-  if (site) { say('Site (mande para quem vota):  ' + site); say('Painel do admin:              ' + site + 'admin.html'); }
-  else say('O site é a pasta web: publique onde quiser (veja o README) e abra o admin.html.');
-  if (code) say('Código de administrador:      ' + code + '   (anote: ele não chega por e-mail)');
+  if (site) { say('Site (send it to your voters): ' + site); say('Admin panel:                   ' + site + 'admin.html'); }
+  else say('The site is the web folder: publish it wherever you like (see the README) and open admin.html.');
+  if (code) say('Admin code:                    ' + code + '   (write it down: it does not come by e-mail)');
   say('');
-  say('No painel, digite o seu e-mail e escolha uma senha (ele cria a conta sozinho), toque no link do e-mail e digite o código.');
-  say('Depois, se quiser, apague as chaves que você criou (elas não ficaram salvas aqui):');
+  say('In the panel, type your e-mail and choose a password (it creates the account by itself), tap the link in the e-mail and type the code.');
+  say('Afterwards, you can delete the keys you created (they were not saved here):');
   say('  Supabase: https://supabase.com/dashboard/account/tokens   GitHub: https://github.com/settings/tokens');
-  if (DEV && GHT) say('(Nesta pasta de desenvolvimento, o config.js foi preenchido aqui e na versão limpa.)');
+  if (DEV && GHT) say('(In this development folder, config.js was filled in here and in the clean version.)');
 }
 
 main().then(() => process.exit(0), e => {
-  console.log('\n  ✗ ' + (e instanceof Stop ? e.message : 'Algo deu errado: ' + hide(e.message)));
-  console.log('    Pode rodar o instalador de novo: ele não apaga nada e continua de onde parou.\n');
+  console.log('\n  ✗ ' + (e instanceof Stop ? e.message : 'Something went wrong: ' + hide(e.message)));
+  console.log('    You can run the installer again: it deletes nothing and picks up where it left off.\n');
   process.exit(1);
 });

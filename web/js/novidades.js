@@ -13,6 +13,7 @@ const NOTES = {
     'Para guardar o vídeo inteiro e poder trocar o trecho depois: Configurações → Premiação → Som da apresentação → Guardar o vídeo inteiro',
     'Divulgação: as categorias dos indicados vão sempre de duas em duas na mesma imagem (a Canção Original não fica mais sozinha)',
     'Os arquivos que se abrem na pasta do app agora têm nome em inglês: go-live (o antigo colocar-no-ar), install-app, open-site, build-movie-db e generate-voices',
+    'Os instaladores (go-live e install-app) agora falam inglês',
     'Novo ícone para a premiação: troféu (Configurações → Premiação → Identidade)',
     'Atualize o banco: rode de novo o supabase/instalar.sql no SQL Editor (não apaga nada)',
   ],

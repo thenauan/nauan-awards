@@ -75,7 +75,7 @@ build-movie-db.bat, generate-voices.bat
 ## 🚀 Como colocar no ar
 
 ### ⚡ Jeito fácil: o instalador (Windows, Mac e Linux)
-Ele cria o banco no Supabase, configura tudo e, se você quiser, publica o site no GitHub Pages. Você só cola duas chaves.
+Ele cria o banco no Supabase, configura tudo e, se você quiser, publica o site no GitHub Pages. Você só cola duas chaves. O instalador fala inglês; os passos abaixo dizem o que ele pede.
 
 1. Instale o **[Node.js](https://nodejs.org)** (versão LTS) e, para publicar no GitHub, o **[Git](https://git-scm.com)**.
 2. Rode o instalador desta pasta:
@@ -127,9 +127,9 @@ O site é só a pasta `web/` (depois de preencher o `web/js/config.js`). Qualque
 Em qualquer uma, os votos e cadastros continuam no seu Supabase. No painel, **Como usar → Colocar no ar** explica o mesmo passo a passo.
 
 ### 🖥️ Instalar no computador (opcional)
-Para usar o painel como um programa, sem depender de site: dê dois cliques em **`install-app.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele cria o atalho na área de trabalho e no menu Iniciar, que abre o painel numa janela própria, com o servidor local escondido. O ícone e o nome do atalho acompanham os da premiação (com o Node.js). Na primeira vez, abra com internet. Para tirar os atalhos: `install-app.bat remover`.
-- **Mac:** dois cliques em **`install-app.command`** (se o Mac não deixar: botão direito → Abrir; ou no Terminal, `sh install-app.command`). Cria o app na área de trabalho e em Aplicativos, com o ícone e o nome da premiação. Para tirar: `sh install-app.command remover`.
-- **Linux:** no terminal, na pasta do app, `sh install-app.sh`. Cria o atalho na área de trabalho e na lista de aplicativos. Para tirar: `sh install-app.sh remover`.
+Para usar o painel como um programa, sem depender de site: dê dois cliques em **`install-app.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele cria o atalho na área de trabalho e no menu Iniciar, que abre o painel numa janela própria, com o servidor local escondido. O ícone e o nome do atalho acompanham os da premiação (com o Node.js). Na primeira vez, abra com internet. Para tirar os atalhos: `install-app.bat remove`.
+- **Mac:** dois cliques em **`install-app.command`** (se o Mac não deixar: botão direito → Abrir; ou no Terminal, `sh install-app.command`). Cria o app na área de trabalho e em Aplicativos, com o ícone e o nome da premiação. Para tirar: `sh install-app.command remove`.
+- **Linux:** no terminal, na pasta do app, `sh install-app.sh`. Cria o atalho na área de trabalho e na lista de aplicativos. Para tirar: `sh install-app.sh remove`.
 - No Mac e no Linux precisa do Node.js ou do Python 3, e a janela própria usa o Chrome, o Edge, o Chromium ou o Brave (sem eles, abre no navegador padrão).
 No site publicado (GitHub Pages), o painel também pode ser instalado pelo navegador e funciona sem internet depois de aberto uma vez.
 

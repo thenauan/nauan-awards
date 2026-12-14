@@ -26,7 +26,7 @@ if [ -f "$LIST" ]; then
     case "$p" in *.app|*.desktop) [ -e "$p" ] && rm -rf -- "$p" ;; esac
   done < "$LIST"
 fi
-if [ -n "$REMOVER" ]; then rm -f -- "$LIST" "$FOLDERF"; echo "  Atalhos removidos."; exit 0; fi
+if [ -n "$REMOVER" ]; then rm -f -- "$LIST" "$FOLDERF"; echo "  Shortcuts removed."; exit 0; fi
 
 # a área de trabalho de verdade (no Linux pode ter outro nome, como "Área de Trabalho")
 desk="$HOME/Desktop"
@@ -94,4 +94,4 @@ EOF
 done
 IFS=$OLDIFS
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
-echo "  Atalho '$NOME' criado na área de trabalho e na lista de aplicativos."
+echo "  Shortcut '$NOME' created on the desktop and in the applications list."

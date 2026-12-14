@@ -1,9 +1,9 @@
 @echo off
 chcp 65001 >nul
-title Colocar a premiacao no ar
+title Put your awards online
 cd /d "%~dp0"
-rem Cria e configura o banco no Supabase e, se quiser, publica o site no GitHub Pages. Pode rodar de novo: nao apaga nada.
-where node >nul 2>nul || (echo. & echo  Falta o Node.js: baixe em https://nodejs.org ^(versao LTS^), instale e rode de novo. & echo. & pause & exit /b 1)
+rem Creates and sets up the Supabase database and, if you want, publishes the site on GitHub Pages. Safe to run again: it deletes nothing.
+where node >nul 2>nul || (echo. & echo  Node.js is missing: download it from https://nodejs.org ^(LTS version^), install it and run this again. & echo. & pause & exit /b 1)
 node scripts\go-live.mjs
 echo.
 pause

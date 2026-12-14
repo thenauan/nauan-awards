@@ -28,7 +28,7 @@ If Not up Then
   ElseIf sh.Run("cmd /c where py", 0, True) = 0 Then
     sh.Run "cmd /c py -m http.server " & port & " --bind 127.0.0.1 --directory """ & root & "\web""", 0, False
   Else
-    MsgBox "Para abrir o app, instale o Node.js (nodejs.org) ou o Python (python.org) e abra de novo.", 48, "Nauan Awards"
+    MsgBox "To open the app, install Node.js (nodejs.org) or Python (python.org) and open it again.", 48, "Nauan Awards"
     WScript.Quit
   End If
   Dim i

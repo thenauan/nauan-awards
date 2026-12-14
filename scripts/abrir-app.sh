@@ -24,7 +24,7 @@ if ! ligado; then
   # o servidor: Node.js ou, sem ele, Python 3
   if command -v node >/dev/null 2>&1; then (cd "$ROOT" && nohup node scripts/serve.mjs "$PORT" --app >"$LOG" 2>&1 &)
   elif command -v python3 >/dev/null 2>&1; then (cd "$ROOT/web" && nohup python3 -m http.server "$PORT" --bind 127.0.0.1 >"$LOG" 2>&1 &)
-  else aviso "Para abrir o app, instale o Node.js (nodejs.org) ou o Python 3 (python.org) e abra de novo."; exit 1; fi
+  else aviso "To open the app, install Node.js (nodejs.org) or Python 3 (python.org) and open it again."; exit 1; fi
   i=0; while [ $i -lt 20 ] && ! ligado; do sleep 0.25; i=$((i + 1)); done
 fi
 

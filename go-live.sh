@@ -1,8 +1,8 @@
 #!/bin/sh
-# Linux: cria e configura o banco no Supabase e, se quiser, publica o site no GitHub Pages.
-# No terminal, nesta pasta: sh go-live.sh   (pode rodar de novo: não apaga nada)
+# Linux: creates and sets up the Supabase database and, if you want, publishes the site on GitHub Pages.
+# In a terminal, in this folder: sh go-live.sh   (safe to run again: it deletes nothing)
 cd "$(dirname "$0")"
 if ! command -v node >/dev/null 2>&1; then
-  echo; echo "  Falta o Node.js: instale pelo gerenciador de pacotes (ex.: sudo apt install nodejs) ou em https://nodejs.org e rode de novo."; echo; exit 1
+  echo; echo "  Node.js is missing: install it with your package manager (e.g. sudo apt install nodejs) or from https://nodejs.org and run this again."; echo; exit 1
 fi
 node scripts/go-live.mjs
