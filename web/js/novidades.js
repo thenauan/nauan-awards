@@ -11,6 +11,8 @@ const NOTES = {
     'Vídeos: só o trecho escolhido vai para o banco, cortado no próprio painel e sem perder qualidade (um vídeo de 12 MB pode virar 2 MB)',
     'Os vídeos inteiros que já estavam no banco passam sozinhos a guardar só o trecho, e o arquivo inteiro sai do banco',
     'Para guardar o vídeo inteiro e poder trocar o trecho depois: Configurações → Premiação → Som da apresentação → Guardar o vídeo inteiro',
+    'Divulgação: as categorias dos indicados vão sempre de duas em duas na mesma imagem (a Canção Original não fica mais sozinha)',
+    'Novo ícone para a premiação: troféu (Configurações → Premiação → Identidade)',
     'Atualize o banco: rode de novo o supabase/instalar.sql no SQL Editor (não apaga nada)',
   ],
   '2026.12.13': [

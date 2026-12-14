@@ -550,12 +550,12 @@ export async function promoImages(data, noms, rows) {
   // indicados: Melhor Filme sozinho, depois duas categorias por imagem
   const P = principal(); const cats = promoOrder().filter(k => nomineesOf(data, noms, k).length);
   const sec = async k => ({ k, cat: CATS[k].n, list: await Promise.all(nomineesOf(data, noms, k).map(async v => { const it = itemOf(rows, k, v); return { k, v, title: it.title, subtitle: promoCredits(k, v), photo: await photoOf(rows, k, v), orig: (await mediaUrl(it.photo_card)) || '', pos: posOf(rows, k, v) }; })) });
-  // Melhor Filme sozinho; a Canção também (cada indicada tem duas linhas: quem compôs e o filme); as outras de duas em duas
-  const SOLO = k => k === P || /^cancao/.test(k);
-  const pages = []; const rest = cats.filter(k => !SOLO(k));
+  // Melhor Filme sozinho; as outras sempre de duas em duas (a letra diminui para caber), com a Canção por último
+  // (cada indicada tem duas linhas: quem compôs e o filme). Só sobra uma sozinha quando o total é ímpar.
+  const LAST = k => /^cancao/.test(k);
+  const pages = []; const rest = [...cats.filter(k => k !== P && !LAST(k)), ...cats.filter(k => k !== P && LAST(k))];
   if (cats.includes(P)) pages.push([P]);
   for (let i = 0; i < rest.length; i += 2) pages.push(rest.slice(i, i + 2));
-  for (const k of cats) if (k !== P && SOLO(k)) pages.push([k]);
   for (const [i, pg] of pages.entries()) {
     const ss = await Promise.all(pg.map(sec));
     const ed = `${edition} · ${i + 1} de ${pages.length}`;

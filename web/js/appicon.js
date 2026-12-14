@@ -45,3 +45,4 @@ export async function applyAppIcon(id = 'estatueta', nome = '') {
     }
   } catch {}
 }
+export { draw as drawAppIcon }; // para gerar os ícones fixos (versão MyAwards)

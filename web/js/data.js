@@ -43,7 +43,7 @@ export const rulesFor = phase => {
       : phase === 'win' ? { t: 'Um voto por categoria', d: 'Escolha seu favorito.' + ranked }
       : { t: 'Bolão', d: 'Cada acerto vale 1 ponto. No empate, vence quem fechou antes.' },
     { t: 'Editar', d: 'Até o fim da fase, com e-mail e PIN.' },
-    { t: 'Sigilo', d: `Só ${AWARD.dono} vê, na apuração.` },
+    { t: 'Sigilo', d: `Só ${AWARD.dono || 'quem organiza'} vê, na apuração.` },
   ];
 };
 

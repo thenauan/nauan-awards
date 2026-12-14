@@ -234,7 +234,7 @@ export const HELP = [
     ],
     feats: [
       ['mail', 'Convite e fases', 'Convite oficial, abertura e último dia de cada fase, cada um com o seu desenho (3 opções por fase) e um espaço para o adesivo de link do Instagram.'],
-      ['film', 'Indicados', 'Melhor Filme com as fotos, Canção Original sozinha e as outras de duas em duas; os mais indicados da edição e, quando houver, o filme mais indicado da história.'],
+      ['film', 'Indicados', 'Melhor Filme com as fotos e as outras categorias sempre de duas em duas (a Canção Original por último; a letra diminui para caber); os mais indicados da edição e, quando houver, o filme mais indicado da história.'],
       ['trophy', 'Resultados', 'Uma imagem por vencedor, com a foto de quem apresentou; as categorias de 4 em 4, em três estilos; os maiores vencedores da noite e o pódio do bolão.'],
       ['camera', 'Fotos da festa', 'Escolha as fotos e um modelo (1, 4 ou 6 fotos, ovais, diagonal, faixas). Sai uma imagem por grupo, em alta qualidade. As fotos ficam só neste navegador.'],
       ['users', 'Apresentadores', 'Até 2 por categoria, com nome e foto. "Escolher" reaproveita alguém que apresenta mais de uma categoria.'],

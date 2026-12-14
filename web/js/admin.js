@@ -1996,7 +1996,7 @@ async function readSheet(file) {
 // teste automático (só na demonstração): abre qualquer tela direto
 if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); }, shrink: shrinkStoredVideos };
 async function start() {
-  if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Preencha o arquivo js/config.js ou importe uma planilha.');
+  if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Rode o colocar-no-ar da pasta do app (o passo a passo está no README) ou importe uma planilha.');
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return vLogin();

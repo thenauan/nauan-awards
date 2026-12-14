@@ -66,7 +66,7 @@ export function openSetup({ A, saveAward, saveSettings, done }) {
     st.busy = true; paint();
     const up = { edition: st.edition };
     for (const [k] of PHASES) for (const e2 of ['_start', '_end']) { const v = st.dates[k + e2]; if (v) up[k + e2] = new Date(v).toISOString(); }
-    try { await saveSettings(up); const ok = await saveAward({ nome: st.nome, forte: st.forte || st.nome, fino: st.fino, dono: st.dono, preset: st.preset }); if (!ok) throw new Error(''); close(); done(); }
+    try { await saveSettings(up); const ok = await saveAward({ nome: st.nome, forte: st.forte || st.nome, fino: st.fino, ...(st.dono.trim() ? { dono: st.dono.trim() } : {}), preset: st.preset }); if (!ok) throw new Error(''); close(); done(); }
     catch (err) { st.busy = false; paint(); if (err.message) toast(err.message); }
   });
   paint(); document.body.append(ov);

@@ -213,7 +213,9 @@ async function main() {
   if (GHT) {
     let me; try { me = await gh('/user'); } catch (e) { stop(e.status === 401 ? 'Essa chave do GitHub não funcionou. Confira se copiou inteira e rode de novo.' : 'Não deu para falar com o GitHub: ' + e.message); }
     ok(`Conta do GitHub: ${me.login}`);
-    const repo = await ask('Nome do repositório', { def: basename(ROOT).replace(/-limpo$/, '') });
+    // sugestão: o nome da pasta, sem "-limpo" nem a versão do zip baixado (MyAwards-2026.12.14 → myawards)
+    const sug = basename(ROOT).replace(/-limpo$/, '').replace(/-(main|master)$/i, '').replace(/[-_ ]*v?\d+(\.\d+)+$/, '').toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'minha-premiacao';
+    const repo = await ask('Nome do repositório', { def: sug });
     const exists = await gh(`/repos/${me.login}/${repo}`).then(() => true, e => (e.status === 404 ? false : Promise.reject(e)));
     const owner = me.login, low = owner.toLowerCase();
     site = repo.toLowerCase() === `${low}.github.io` ? `https://${low}.github.io/` : `https://${low}.github.io/${repo}/`;
