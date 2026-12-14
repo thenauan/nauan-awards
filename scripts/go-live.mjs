@@ -106,7 +106,7 @@ async function waitReady(ref) {
 async function publicKey(ref) {
   const keys = await sb(`/v1/projects/${ref}/api-keys`);
   const k = keys.find(x => x.type === 'publishable') || keys.find(x => x.name === 'anon');
-  if (!k?.api_key || /service_role|secret/i.test(k.name + ' ' + (k.type || ''))) stop('Could not find the project\'s public key.');
+  if (!k?.api_key || /service.role|secret/i.test(k.name + ' ' + (k.type || ''))) stop('Could not find the project\'s public key.');
   return k.api_key;
 }
 
