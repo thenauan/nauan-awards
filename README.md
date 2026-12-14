@@ -4,7 +4,7 @@
 
 > 🔒 **Projeto pessoal.** Ele foi feito para mim e para os meus amigos usarmos na minha festa: a marca, o jeito da cerimônia e as escolhas daqui são da nossa premiação. Não é um produto nem um serviço aberto.
 >
-> ✨ Quer fazer a sua? Em breve vai existir o **MyAwards**, a versão genérica, para qualquer pessoa montar a própria premiação do zero.
+> ✨ Quer fazer a sua? Use o **[MyAwards](https://github.com/thenauan/myawards)**, a versão genérica, para qualquer pessoa montar a própria premiação do zero.
 
 ## 🎟️ Para os convidados
 
@@ -135,6 +135,8 @@ No site publicado (GitHub Pages), o painel também pode ser instalado pelo naveg
 
 ### 🧪 Testar no computador
 Dê dois cliques em **`abrir-site.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele abre o site em `http://localhost:5501`.
+
+
 
 ## 🛡️ Segurança
 
