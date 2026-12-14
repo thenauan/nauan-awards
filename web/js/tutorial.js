@@ -172,10 +172,11 @@ export const HELP = [
       ['Envie a foto ou o vídeo', 'Use "Enviar foto ou vídeo" no quadro. O vídeo toca no lugar da foto; Tirar o vídeo traz a foto de volta.'],
       ['Enquadre a foto', 'O recorte abre no próprio quadro: arraste para enquadrar, use − e + (ou a roda do mouse, ou dois dedos) e confirme com ✓.'],
       ['Escolha o trecho do vídeo', 'Embaixo aparece a faixa com os quadros do vídeo e a janela dourada do trecho. Arraste a janela, puxe as bordas para mudar o tamanho ou toque na faixa para levar o trecho até lá.'],
-      ['Confirme', '✓ guarda o trecho (e o enquadramento); ✕ cancela. A tesoura reabre a escolha depois.'],
+      ['Confirme', '✓ guarda o trecho (e o enquadramento); ✕ cancela. Só o trecho vai para o banco, cortado ali mesmo e sem perder qualidade: depois dá para enquadrar de novo, mas para trocar o trecho envie o vídeo outra vez.'],
     ],
     feats: [
       ['clock', 'Limites', 'Vídeo do indicado: até 15 segundos. Clipe da canção: até 3 minutos, com som (a música de fundo para enquanto ele toca).'],
+      ['cut', 'Só o trecho ou o vídeo inteiro', 'Por padrão, só o trecho escolhido vai para o banco, o que economiza muito espaço. Para guardar o vídeo inteiro e poder trocar o trecho depois, ligue Configurações → Premiação → Som da apresentação → Guardar o vídeo inteiro. Ao atualizar o painel, os vídeos inteiros já guardados passam sozinhos a guardar só o trecho, e o arquivo inteiro sai do banco. Vídeo WebM vai inteiro, porque não dá para cortar sem refazer o vídeo.'],
       ['crop', 'Enquadrar vídeos', 'Nos vídeos que ocupam um quadro 16:9, dá para enquadrar como nas fotos: arrastar e − e +.'],
       ['play', 'Na apresentação', 'O vídeo começa no início do trecho, com o enquadramento e o zoom escolhidos. No fim do trecho, o som baixa devagar e a apresentação passa sozinha para a próxima tela (se a narração ainda estiver falando, espera ela terminar; vídeo com defeito também não trava). Com a narração ligada, ela fala por cima, com o som do vídeo baixinho, que sobe quando ela termina. No quadro do painel, o trecho toca em loop.'],
       ['mic', 'Vídeo de apresentador', 'Para quem não pode estar lá, na abertura da categoria: vertical ou horizontal, com som, em MP4, de até 50 MB. O vídeo do vencedor lê o vencedor; depois, o card dele cresce até a tela inteira.'],
@@ -284,7 +285,7 @@ export const HELP = [
     feats: [
       ['clock', 'Quando é feita', 'Uma vez por dia ao abrir o painel, antes de publicar os finalistas, antes de cada restauração e quando você pede. Ficam as 60 mais recentes.'],
       ['upload', 'Restaurar de um arquivo', 'Usa um .json baixado antes, por exemplo se o banco tiver sido apagado.'],
-      ['lock', 'Proteções', 'O site não apaga votantes, cadastros, votos, configurações nem arquivos, nem pelo admin. Tirar uma foto, voz ou vídeo só tira da tela. Apagar de verdade, só pelo SQL Editor do Supabase.'],
+      ['lock', 'Proteções', 'O site não apaga votantes, cadastros, votos, configurações nem arquivos, nem pelo admin. Tirar uma foto, voz ou vídeo só tira da tela. A exceção são os vídeos inteiros que passam a guardar só o trecho: o arquivo inteiro sai do banco, porque o trecho fica guardado no lugar dele. Apagar o resto de verdade, só pelo SQL Editor do Supabase.'],
       ['info', 'Dados com problema', 'Linhas estragadas (categoria desconhecida, voto vazio) ficam fora da apuração, sem travar o painel, e aparece o aviso "Dados com problema".'],
     ],
   },

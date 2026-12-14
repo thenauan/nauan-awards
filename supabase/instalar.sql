@@ -932,6 +932,17 @@ revoke all on function public_settings() from public;
 grant execute on function public_settings() to anon, authenticated;
 
 
+-- ==================== 10_trechos.sql ====================
+-- 10 · Só o trecho dos vídeos no banco
+-- O painel corta os vídeos no trecho escolhido antes de enviar e, ao abrir, troca os vídeos que estavam guardados
+-- inteiros pelo trecho. Para isso, ele precisa poder apagar o vídeo inteiro depois que o trecho subiu.
+-- Só admin apaga, e só na pasta da apresentação (bucket "cerimonia"); votos, votantes e cadastros continuam sem
+-- poder ser apagados. Pode rodar de novo quando quiser.
+drop policy if exists adm_del_cerimonia on storage.objects;
+create policy adm_del_cerimonia on storage.objects for delete to authenticated
+  using (bucket_id = 'cerimonia' and is_admin());
+
+
 -- ==================== 07_primeiro_admin.sql ====================
 -- ===== Primeiro administrador com código de instalação =====
 -- Rode depois dos outros arquivos (01 a 06). Antes, a primeira conta que entrava no painel virava administradora

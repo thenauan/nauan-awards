@@ -6,8 +6,9 @@ import { CATS, ORDER, POOLS, canonical, akey, CEREMONY_ORDER, RECORD, CATALOG as
 import { CATALOG_DEFAULT } from './catalog-default.js';
 import { readCatalogFile } from './catalog.js';
 import { nomineesOf, itemOf, rowsMap, CAT_KEY, BOLAO_KEY, FILM_KEY, FILM_MEDIA, filmShare, VOICES, voiceInfo } from './cerdata.js';
-import { mediaUrl, putMedia, shrinkImage } from './media.js';
+import { mediaUrl, putMedia, delMedia, mediaBlob, shrinkImage } from './media.js';
 import { trimVideo, trimText, frameCss } from './trim.js';
+import { clipVideo } from './clip.js';
 import { takePasted } from './paste.js';
 import { toBlob, deliver, fitRect, ROUND_Y } from './share.js';
 import { HELP, HELP_SECS, TUTORIAL_UPDATED } from './tutorial.js';
@@ -795,7 +796,7 @@ function cerItem(k, v, i, part = 'textos') {
       return media({ kind: 'video', ref: it[f], label: l, busy, vstyle: crop || !off ? frameCss(info) : '', note: info ? esc(info.text + fitNote) + (info.end ? ' · ' + trimText(info) : '') + (info.warn ? ` · <em>${esc(info.warn)}</em>` : '') : help,
         empty: 'Enviar vídeo', emptyAct: `data-a="cvideo" data-f="${f}" ${key}`,
         acts: (off ? ib('cvidfit', crop ? I.expand : I.crop, crop ? 'Manter o formato original' : 'Cortar para 16:9', `data-f="${f}" ${key}`) : '')
-          + ib('cvidtrim', I.cut, canFrame(v, info) ? 'Escolher o trecho e enquadrar' : 'Escolher o trecho', `data-f="${f}" ${key}`) + ib('cvideo', I.upload, 'Trocar o vídeo', `data-f="${f}" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo', `data-f="${f}" ${key}`) }); };
+          + (info?.clip ? (canFrame(v, info) ? ib('cvidtrim', I.crop, 'Enquadrar', `data-f="${f}" ${key}`) : '') : ib('cvidtrim', I.cut, canFrame(v, info) ? 'Escolher o trecho e enquadrar' : 'Escolher o trecho', `data-f="${f}" ${key}`)) + ib('cvideo', I.upload, 'Trocar o vídeo', `data-f="${f}" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo', `data-f="${f}" ${key}`) }); };
     if (part === 'fotos' || (part === 'textos' && !AWARD.narrar)) return '';
     return `<section class="panel cer-item"><div class="panel-h"><h3>Abertura da categoria</h3></div>
       ${part === 'videos' ? `<div class="cer-media vids">${vid('video', 'Vídeo da abertura', 'Opcional · com o nome da categoria')}${vid('video_win', 'Vídeo do vencedor', 'Opcional · com todos os indicados')}</div>`
@@ -810,7 +811,7 @@ function cerItem(k, v, i, part = 'textos') {
   const first = it.video || vBusy
     ? media({ kind: 'video', ref: it.video, label: song ? 'Indicado · foto ou clipe' : 'Indicado · foto ou vídeo', busy: vBusy, ratio: '16/9', vstyle: frameCss(vInfo),
       note: esc(scopeNote(it, 'video', 'Vídeo', 'Vídeo')) + (vInfo?.text ? ' · ' + esc(vInfo.text) : '') + (vInfo?.end ? ' · ' + trimText(vInfo) : '') + (vInfo?.warn ? ` · <em>${esc(vInfo.warn)}</em>` : ''), empty: 'Enviar foto ou vídeo', emptyAct: `data-a="cmedia" data-f="photo_full" ${key}`,
-      acts: ib('cvidtrim', I.cut, 'Escolher o trecho e enquadrar', `data-f="video" ${key}`) + ib('cmedia', I.upload, 'Trocar por outra foto ou vídeo', `data-f="photo_full" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo (volta a foto)', `data-f="video" ${key}`) })
+      acts: (vInfo?.clip ? ib('cvidtrim', I.crop, 'Enquadrar', `data-f="video" ${key}`) : ib('cvidtrim', I.cut, 'Escolher o trecho e enquadrar', `data-f="video" ${key}`)) + ib('cmedia', I.upload, 'Trocar por outra foto ou vídeo', `data-f="photo_full" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo (volta a foto)', `data-f="video" ${key}`) })
     : media({ ref: it.photo_full, label: song ? 'Indicado · foto ou clipe' : 'Indicado · foto ou vídeo', note: scopeNote(it, 'photo_full', 'Foto enviada', 'Foto padrão') + (song ? ' · ou um clipe de até 3 min, com som' : ` · ou um vídeo de até ${NOM_MAX} s`), ratio: '16/9',
       empty: 'Enviar foto ou vídeo', emptyAct: `data-a="cmedia" data-f="photo_full" ${key}`,
       acts: ib('cmedia', I.upload, 'Trocar a foto ou pôr um vídeo', `data-f="photo_full" ${key}`) + (it.src?.photo_full ? ib('cphotocrop', I.crop, 'Recortar', `data-f="photo_full" ${key}`) + ib('cphotodel', I.undo, 'Voltar à foto padrão', `data-f="photo_full" ${key}`) : '') });
@@ -868,8 +869,14 @@ async function uploadVideo(k, v, f, pre = null, host = null) {
   if (cut) { info.start = cut.start; info.end = cut.end; if (cut.z) Object.assign(info, { x: cut.x, y: cut.y, z: cut.z }); }
   const key = ckey(k, v) + f; A.cer.busy.add(key); render();
   try {
-    const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-    const ref = await putMedia(file, ext);
+    let up = file, ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+    // por padrão, só o trecho escolhido vai para o banco (Configurações → Premiação → Som da apresentação)
+    if (cut && !AWARD.videoInteiro) {
+      const c = await clipVideo(file, cut.start, cut.end).catch(() => null);
+      if (c) { up = c.blob; ext = 'mp4'; Object.assign(info, { start: c.start, end: c.end, clip: true, text: info.text.replace(/[\d.]+ MB/, (c.size / 1048576).toFixed(1) + ' MB'), warn: info.warn.replace(/;? ?arquivo acima de 50 MB[^;.]*/, '').replace(/^Atenção: \.$/, '') }); }
+    }
+    if (up.size > 50 * 1024 * 1024) throw new Error(up === file ? 'Vídeo grande demais: o limite do Supabase grátis é 50 MB por arquivo. Escolha um trecho menor ou comprima o vídeo.' : 'Mesmo só o trecho passa de 50 MB, o limite do Supabase grátis. Escolha um trecho menor.');
+    const ref = await putMedia(up, ext);
     const it = itemOf(A.cer.rows, k, v);
     if (await saveMedia(host, k, v, { [f]: ref, video_info: { ...(it.video_info || {}), [f]: info } })) toast(info.warn ? 'Vídeo enviado, mas veja o aviso.' : 'Vídeo enviado.');
   } catch (e) { toast(e.message); }
@@ -1304,6 +1311,68 @@ function pickPlanilha() {
   f.click();
 }
 // grava uma parte da premiação (settings.award) sem mexer no resto, e refaz a apuração
+// Vídeos enviados inteiros (antes desta versão, ou com "Guardar o vídeo inteiro" ligado) viram só o trecho escolhido:
+// o trecho sobe, as telas passam a usá-lo e o vídeo inteiro é apagado do banco. Roda sozinho ao abrir o painel, um
+// vídeo por vez, só com internet e com a opção desligada. Vídeo que não dá para cortar (WebM, por exemplo) fica como está.
+let shrinking = false;
+async function shrinkStoredVideos() {
+  if (shrinking || AWARD.videoInteiro || A.source || !sb || (sb.offline?.down?.())) return;
+  shrinking = true;
+  try {
+    // 1. vídeos da apresentação (indicados, abertura e vencedor da categoria)
+    const uses = new Map(); // ref -> [{ key, f }]
+    for (const [key, r] of A.cer.rows) for (const [f, vi] of Object.entries(r.video_info || {})) {
+      if (!r[f] || !vi || vi.clip || vi.noclip || !(vi.end > vi.start)) continue;
+      if (!uses.has(r[f])) uses.set(r[f], []); uses.get(r[f]).push({ key, f });
+    }
+    // 2. vídeos da premiação (performances e outras telas), com o trecho em ".trecho"
+    const aw = A.data.settings.award || {}; const awUses = [];
+    const walk = (o, path) => { if (!o || typeof o !== 'object') return; for (const [k2, val] of Object.entries(o)) {
+      const p2 = path ? path + '.' + k2 : k2;
+      if (k2 === 'video' && typeof val === 'string' && val && o.trecho && !o.trecho.clip && !o.trecho.noclip && o.trecho.end > o.trecho.start) awUses.push({ obj: o, top: p2.split('.')[0] });
+      else if (val && typeof val === 'object') walk(val, p2); } };
+    walk(aw, '');
+    if (!uses.size && !awUses.length) return;
+    let done = 0, saved = 0;
+    const cutOne = async (ref, s0, e0) => {
+      const src = await mediaBlob(ref).catch(() => null);
+      if (!src) return 'skip'; // sem conexão agora: tenta de novo na próxima vez
+      const c = await clipVideo(src, s0, e0).catch(() => null);
+      if (!c || c.size >= src.size * 0.9) return null; // não deu para cortar, ou quase não economiza
+      saved += src.size - c.size;
+      return { ref: await putMedia(c.blob, 'mp4'), shift: s0 - c.start };
+    };
+    for (const [ref, list] of uses) {
+      const vis = list.map(u => A.cer.rows.get(u.key).video_info[u.f]);
+      const r = await cutOne(ref, Math.min(...vis.map(x => x.start || 0)), Math.max(...vis.map(x => x.end)));
+      if (r === 'skip') continue;
+      for (const u of list) {
+        const row = A.cer.rows.get(u.key); const vi = row.video_info[u.f];
+        const nv = r ? { ...vi, start: Math.max(0, (vi.start || 0) - r.shift), end: vi.end - r.shift, clip: true } : { ...vi, noclip: true };
+        await saveCer(row.category, row.value, { ...(r ? { [u.f]: r.ref } : {}), video_info: { ...row.video_info, [u.f]: nv } });
+      }
+      if (r && ![...A.cer.rows.values()].some(x => FILM_MEDIA.concat(['video_win']).some(f => x[f] === ref))) await delMedia(ref);
+      if (r) done++;
+    }
+    if (awUses.length) {
+      const next = JSON.parse(JSON.stringify(aw)); // trabalha numa cópia e salva só as partes que mudaram
+      const tops = new Set();
+      const list2 = []; const walk2 = o => { if (!o || typeof o !== 'object') return; for (const [k2, val] of Object.entries(o)) { if (k2 === 'video' && typeof val === 'string' && val && o.trecho && !o.trecho.clip && !o.trecho.noclip && o.trecho.end > o.trecho.start) list2.push(o); else if (val && typeof val === 'object') walk2(val); } };
+      for (const [k2, val] of Object.entries(next)) { const before = list2.length; walk2(val); if (list2.length > before) tops.add(k2); }
+      const old = [];
+      for (const o of list2) {
+        const r = await cutOne(o.video, o.trecho.start || 0, o.trecho.end);
+        if (r === 'skip') continue;
+        if (r) { old.push(o.video); o.video = r.ref; o.trecho = { start: Math.max(0, (o.trecho.start || 0) - r.shift), end: o.trecho.end - r.shift, clip: true }; done++; }
+        else o.trecho = { ...o.trecho, noclip: true };
+      }
+      await saveAwardPart(Object.fromEntries([...tops].map(t => [t, next[t]])));
+      for (const ref of old) await delMedia(ref);
+    }
+    if (done) toast(`${done === 1 ? '1 vídeo passou' : done + ' vídeos passaram'} a guardar só o trecho: ${(saved / 1048576).toFixed(0)} MB a menos no banco.`);
+    render();
+  } finally { shrinking = false; }
+}
 async function saveAwardPart(patch) {
   const award = { ...(A.data.settings.award || {}), ...patch };
   const { error } = await sb.from('settings').update({ award, updated_at: new Date().toISOString() }).eq('id', 1);
@@ -1925,7 +1994,7 @@ async function readSheet(file) {
 }
 
 // teste automático (só na demonstração): abre qualquer tela direto
-if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); } };
+if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); }, shrink: shrinkStoredVideos };
 async function start() {
   if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Preencha o arquivo js/config.js ou importe uma planilha.');
   try {
@@ -1949,6 +2018,7 @@ async function start() {
     maybeNews({ firstTime: first });
     // cópia de segurança automática (no máximo uma por dia); sem o 03_seguranca.sql, não faz nada
     sb.rpc('auto_backup').then(() => {}, () => {});
+    setTimeout(() => shrinkStoredVideos().catch(() => {}), 2500); // vídeos guardados inteiros viram só o trecho
   } catch (err) { vLogin(err.message || 'Não foi possível falar com o servidor.'); }
 }
 start();

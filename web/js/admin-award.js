@@ -11,6 +11,7 @@ import { I, ICONS, iconSvg } from './icons.js';
 import { AUTO_T, AWARD, CATS, applyAward, defaultAward, CATALOG, VOTOS, TIPOS, GENEROS, nounsFor, Obra } from './award.js';
 import { putMedia, mediaUrl, shrinkImage } from './media.js';
 import { trimVideo, trimText } from './trim.js';
+import { clipVideo } from './clip.js';
 import { takePasted } from './paste.js';
 import { ELIGIBILITY } from './data.js';
 // os modelos de outras premiações (52 KB) só carregam quando a aba Premiação abre
@@ -122,6 +123,7 @@ export function tabPremiacao(part = 'ident', extra = '') {
   // 6. Som da apresentação
   const som = sec('Som da apresentação', `<div class="form">
       ${sel('narrar', 'Narração da categoria e dos indicados', a.narrar ? 'true' : 'false', { false: 'Desligada (alguém apresenta ao vivo)', true: 'Ligada (sem apresentador)' }, false, 'mic')}
+      ${sel('videoInteiro', 'Guardar o vídeo inteiro (dá para trocar o trecho depois, mas ocupa mais espaço no banco)', a.videoInteiro ? 'true' : 'false', { false: 'Desligado: só o trecho escolhido vai para o banco', true: 'Ligado: o vídeo inteiro vai para o banco' }, false, 'video')}
       ${sel('musicaVol', 'Volume da música de fundo', a.musicaVol || 'baixo', { baixo: 'Bem baixinho', medio: 'Baixo' })}
       ${sel('narraVideo', 'Vídeo do indicado enquanto a narração fala', a.narraVideo || 'baixo', { baixo: 'Som do vídeo bem baixo, e sobe depois', mudo: 'Vídeo mudo, e o som entra depois' }, !a.narrar)}</div>
       ${mediaSlot('musica', a.musica, 'audio', 'Música de fundo (toca em loop e abaixa sozinha quando há narração ou vídeo)')}`,
@@ -197,7 +199,7 @@ function mediaSlot(path, ref, kind, label) {
   const show = ref ? (kind === 'image' ? `<span class="mimg" data-media="${esc(ref)}"></span>` : kind === 'video' ? `<video data-media-video="${esc(ref)}" controls preload="metadata" playsinline></video>` : `<audio data-media-audio="${esc(ref)}" controls preload="none"></audio>`) : '';
   return `<div class="aw-media"><span class="label">${esc(label)}</span>${show}<div class="row start">
     <button class="btn" data-a="awfile" data-p="${path}" data-kind="${kind}">${busy ? '<span class="bl">Enviando…</span>' : `${kind === 'video' ? I.video : kind === 'audio' ? I.music || I.upload : I.image}<span class="bl">${ref ? 'Trocar' : 'Enviar'}</span>`}</button>
-    ${kind === 'video' && ref ? `<button class="btn" data-a="awtrim" data-p="${path}">${I.cut}<span class="bl">Escolher o trecho</span></button>` : ''}
+    ${kind === 'video' && ref && !tr?.clip ? `<button class="btn" data-a="awtrim" data-p="${path}">${I.cut}<span class="bl">Escolher o trecho</span></button>` : ''}
     ${ref ? `<button class="btn" data-a="awclear" data-p="${path}">${I.x}<span class="bl">Tirar</span></button>` : ''}</div>${tr?.end ? `<span class="hint">${esc(trimText(tr))}</span>` : ''}</div>`;
 }
 // depois de desenhar: as fotos, vídeos e músicas do rascunho (endereços do Storage ou deste navegador)
@@ -210,7 +212,7 @@ export async function hydrateAward(root) {
 // ---------- mudanças ----------
 const setPath = (obj, path, v) => { const ks = path.split('.'); let o = obj; ks.slice(0, -1).forEach(k => { o = o[k]; }); o[ks.at(-1)] = v; };
 const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
-const BOOL = new Set(['autoOn', 'narrar', 'iconeNoA', 'pessoa', 'req', 'fechada']);
+const BOOL = new Set(['autoOn', 'narrar', 'iconeNoA', 'pessoa', 'req', 'fechada', 'videoInteiro']);
 export function awardChange(t) {
   const a = draft();
   if (t.dataset.awf) { // as fases (caixinhas)
@@ -319,13 +321,16 @@ function pickFile(path, kind) {
   const f = pasted ? { files: [pasted] } : document.createElement('input'); f.type = 'file'; f.accept = kind === 'image' ? 'image/*' : kind === 'video' ? 'video/*' : 'audio/*';
   f.onchange = async () => {
     const file = f.files?.[0]; if (!file) return;
-    if (kind === 'video' && file.size > 50 * 1024 * 1024) return toast('Vídeo grande demais: o limite do Supabase grátis é 50 MB por arquivo.');
     // vídeo: antes de enviar, escolher o trecho (como nos vídeos da Apresentação → Conteúdo)
     let cut = null; if (kind === 'video') { cut = await trimIn(path, file); if (!cut) return; }
     ctx.A.awBusy = path; ctx.render();
     try {
-      const ref = kind === 'image' ? await putMedia(await shrinkImage(file), 'jpg') : await putMedia(file, (file.name.split('.').pop() || (kind === 'video' ? 'mp4' : 'mp3')).toLowerCase().slice(0, 5));
-      setPath(draft(), path, ref); if (kind === 'video' && path.endsWith('.video')) setPath(draft(), trechoPath(path), cut ? { start: cut.start, end: cut.end } : null); dirty();
+      // vídeo: por padrão, só o trecho escolhido vai para o banco (Som da apresentação → Guardar o vídeo inteiro)
+      let up = file, ext = (file.name.split('.').pop() || (kind === 'video' ? 'mp4' : 'mp3')).toLowerCase().slice(0, 5);
+      if (kind === 'video' && cut && !draft().videoInteiro) { const c = await clipVideo(file, cut.start, cut.end).catch(() => null); if (c) { up = c.blob; ext = 'mp4'; cut = { start: c.start, end: c.end, clip: true }; } }
+      if (kind === 'video' && up.size > 50 * 1024 * 1024) throw new Error(up === file ? 'Vídeo grande demais: o limite do Supabase grátis é 50 MB por arquivo. Escolha um trecho menor ou comprima o vídeo.' : 'Mesmo só o trecho passa de 50 MB, o limite do Supabase grátis. Escolha um trecho menor.');
+      const ref = kind === 'image' ? await putMedia(await shrinkImage(file), 'jpg') : await putMedia(up, ext);
+      setPath(draft(), path, ref); if (kind === 'video' && path.endsWith('.video')) setPath(draft(), trechoPath(path), cut ? { start: cut.start, end: cut.end, ...(cut.clip ? { clip: true } : {}) } : null); dirty();
     } catch (e) { toast(e.message || 'Não deu para enviar.'); }
     ctx.A.awBusy = null; ctx.render();
   };

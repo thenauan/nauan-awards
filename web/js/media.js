@@ -29,6 +29,14 @@ export async function mediaUrl(ref) {
   const u = URL.createObjectURL(blob); urls.set(ref, u); return u;
 }
 
+// o próprio arquivo (para cortar um vídeo já guardado, por exemplo)
+export async function mediaBlob(ref) {
+  if (!ref) return null;
+  if (ref.startsWith('idb:')) return idbDo('readonly', st => st.get(ref.slice(4))).catch(() => null);
+  const r = await fetch(ref); if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.blob();
+}
+
 // o conteúdo de um arquivo enviado (o banco de filmes em JSON, por exemplo)
 export async function mediaText(ref) {
   if (!ref) return '';

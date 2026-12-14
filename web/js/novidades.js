@@ -5,8 +5,14 @@ import { esc } from './util.js';
 import { I, BRAND } from './icons.js';
 import { bg } from './ui.js';
 
-export const VERSION = '2026.12.13';
+export const VERSION = '2026.12.14';
 const NOTES = {
+  '2026.12.14': [
+    'Vídeos: só o trecho escolhido vai para o banco, cortado no próprio painel e sem perder qualidade (um vídeo de 12 MB pode virar 2 MB)',
+    'Os vídeos inteiros que já estavam no banco passam sozinhos a guardar só o trecho, e o arquivo inteiro sai do banco',
+    'Para guardar o vídeo inteiro e poder trocar o trecho depois: Configurações → Premiação → Som da apresentação → Guardar o vídeo inteiro',
+    'Atualize o banco: rode de novo o supabase/instalar.sql no SQL Editor (não apaga nada)',
+  ],
   '2026.12.13': [
     'Data da cerimônia na tela inicial do site (só a data e o horário; o local continua privado)',
     'Configuração inicial com os botões fixos no topo (no celular, embaixo), sempre clicáveis, e com os modelos em colunas',

@@ -93,7 +93,7 @@ export function defaultAward() {
     v: 2, nome: 'Nauan Awards', forte: 'NAUAN', fino: 'AWARDS', iconeNoA: true, icone: 'estatueta', dono: 'Nauan',
     obra: 'filme', obras: 'filmes', principal: 'filme',
     cats: SITE_ORDER.map(k => ({ k, ...BASE_TEXTS[k], ...RULES[k] })), cer: [...CER_ORDER],
-    especiais: [], perfs: [], musica: null, musicaVol: 'baixo', narraVideo: 'baixo',
+    especiais: [], perfs: [], musica: null, musicaVol: 'baixo', videoInteiro: false, narraVideo: 'baixo',
     // apresentação automática: segundos de cada tipo de tela (0 = o administrador passa)
     autoOn: false, autoT: { ...AUTO_T },
   };
