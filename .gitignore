@@ -6,5 +6,5 @@ node_modules/
 # Gerador do banco de filmes: cache das consultas e textos extraídos dos PDFs
 dados/.cache/
 dados/*.extraido.txt
-# atalho do app neste computador (instalar-app.bat): ícone e lista de atalhos
+# atalho do app neste computador (install-app.bat): ícone e lista de atalhos
 app/

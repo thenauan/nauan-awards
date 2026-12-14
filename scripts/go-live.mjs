@@ -4,7 +4,7 @@
 //  2. GitHub (opcional): cria o repositório, envia os arquivos e liga o GitHub Pages.
 // No fim, mostra o link do site e o código de administrador.
 // As chaves de acesso (Supabase e GitHub) ficam só na memória enquanto ele roda: nada é salvo em arquivo.
-// Uso: dois cliques em colocar-no-ar.bat (Windows), colocar-no-ar.command (Mac) ou sh colocar-no-ar.sh (Linux).
+// Uso: dois cliques em go-live.bat (Windows), go-live.command (Mac) ou sh go-live.sh (Linux).
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';

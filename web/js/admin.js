@@ -684,7 +684,7 @@ function inBank(k, v) {
 function tabCer() {
   const k = A.cer.cat; const list = nomineesOf(A.data, A.noms, k); const C = A.cer;
   const helper = C.helper === true ? '<span class="st">Gerador de vozes conectado</span>'
-    : C.helper === false ? '<span class="st invalid">Gerador de vozes fechado: abra o gerar-vozes.bat</span>' : '<span class="st muted">Procurando o gerador de vozes…</span>';
+    : C.helper === false ? '<span class="st invalid">Gerador de vozes fechado: abra o generate-voices.bat</span>' : '<span class="st muted">Procurando o gerador de vozes…</span>';
   const warn = C.missing ? `<div class="panel note"><div class="panel-h"><h3>Falta preparar o banco</h3></div><p class="p">Rode <b>supabase/02_cerimonia.sql</b> no SQL Editor do Supabase para guardar as edições, as fotos e as vozes.</p></div>` : '';
   const part = C.part || 'textos';
   // vídeos: os dos indicados juntos, numa grade (cada um é um bloco pequeno)
@@ -968,7 +968,7 @@ async function genVoice(k, v) {
   try {
     let r;
     try { r = await fetch(HELPER + '/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ parts, voice: A.cer.voice }) }); }
-    catch { A.cer.helper = false; throw new Error('O gerador de vozes está fechado. Abra o gerar-vozes.bat neste computador.'); }
+    catch { A.cer.helper = false; throw new Error('O gerador de vozes está fechado. Abra o generate-voices.bat neste computador.'); }
     A.cer.helper = true;
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Não foi possível gerar a voz.');
     const ref = await putMedia(new Blob([await r.arrayBuffer()], { type: 'audio/mpeg' }), 'mp3');
@@ -1996,7 +1996,7 @@ async function readSheet(file) {
 // teste automático (só na demonstração): abre qualquer tela direto
 if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); }, shrink: shrinkStoredVideos };
 async function start() {
-  if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Rode o colocar-no-ar da pasta do app (o passo a passo está no README) ou importe uma planilha.');
+  if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Rode o go-live da pasta do app (o passo a passo está no README) ou importe uma planilha.');
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return vLogin();

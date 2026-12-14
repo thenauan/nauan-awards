@@ -69,7 +69,7 @@ const MSG = {
   itens_demais: 'Itens demais nesta categoria.',
   repetido: 'Há itens repetidos.',
   categoria_invalida: 'Categoria inválida.',
-  nao_configurado: 'O site ainda não está ligado ao banco de dados. Rode o colocar-no-ar da pasta do app: o passo a passo está no README.',
+  nao_configurado: 'O site ainda não está ligado ao banco de dados. Rode o go-live da pasta do app: o passo a passo está no README.',
 };
 
 function fail(text) {

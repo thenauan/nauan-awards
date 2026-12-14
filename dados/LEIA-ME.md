@@ -1,7 +1,7 @@
 # Banco de filmes da temporada
 
 O app sugere filmes, pessoas e canções a partir de `web/js/data-tmdb.js`. Esse arquivo é gerado por
-`gerar-banco.bat` (ou `node scripts/build-db.mjs`) com a lista oficial da Academia e os dados do TMDB.
+`build-movie-db.bat` (ou `node scripts/build-db.mjs`) com a lista oficial da Academia e os dados do TMDB.
 
 ## Passo a passo
 
@@ -15,7 +15,7 @@ O app sugere filmes, pessoas e canções a partir de `web/js/data-tmdb.js`. Esse
    - `cancoes.txt` (opcional): `Canção - Filme`, um por linha. O TMDB não tem canções. Para os créditos,
      acrescente quem compôs: `Canção - Filme | Compositor 1, Compositor 2`.
    Um `.txt` com um título por linha também serve no lugar de qualquer PDF.
-3. Dê dois cliques em `gerar-banco.bat`. Na primeira vez ele instala o leitor de PDF.
+3. Dê dois cliques em `build-movie-db.bat`. Na primeira vez ele instala o leitor de PDF.
 4. Confira `revisar.csv` (filmes não achados, achados com dúvida ou sem título brasileiro) e, se precisar,
    corrija em `ajustes.json` (veja `ajustes.exemplo.json`) e rode de novo. As consultas ficam guardadas em
    `.cache`, então rodar de novo é rápido.

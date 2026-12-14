@@ -1,6 +1,6 @@
 // Servidor local simples para a pasta web/ (os módulos JS não funcionam abrindo o arquivo direto).
 // Uso: node scripts/serve.mjs [porta] [--app]
-// Com --app (o atalho do instalar-app: .bat no Windows, .command no Mac, .sh no Linux): recebe do painel o ícone
+// Com --app (o atalho do install-app: .bat no Windows, .command no Mac, .sh no Linux): recebe do painel o ícone
 // da premiação e troca o ícone e o nome do atalho.
 import { createServer } from 'node:http';
 import { readFile, stat, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';

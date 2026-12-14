@@ -5,7 +5,7 @@ cd /d "%~dp0"
 rem Cria o atalho do app na area de trabalho e no menu Iniciar. O atalho abre o painel numa janela propria,
 rem com o servidor local escondido, e funciona sem internet (so a votacao precisa dela).
 rem O icone e o nome do atalho acompanham os da premiacao: mude em Configuracoes > Identidade e salve.
-rem Para tirar os atalhos: instalar-app.bat remover
+rem Para tirar os atalhos: install-app.bat remover
 echo.
 where node >nul 2>nul || where python >nul 2>nul || where py >nul 2>nul || (echo  ERRO: instale o Node.js ^(nodejs.org^) ou o Python ^(python.org^) e rode de novo. & echo. & pause & exit /b 1)
 if /i "%~1"=="remover" (powershell -NoProfile -ExecutionPolicy Bypass -File "scripts\atalho.ps1" -Remover & echo. & pause & exit /b)

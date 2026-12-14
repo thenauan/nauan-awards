@@ -1,5 +1,5 @@
 #!/bin/sh
-# Abre o app no Mac e no Linux (o atalho criado pelo instalar-app): liga o servidor local escondido, se ainda
+# Abre o app no Mac e no Linux (o atalho criado pelo install-app): liga o servidor local escondido, se ainda
 # não estiver ligado, e abre o painel numa janela própria, sem barra de endereço. Funciona sem internet
 # (só a votação precisa dela). É o mesmo que o abrir-app.vbs faz no Windows.
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)

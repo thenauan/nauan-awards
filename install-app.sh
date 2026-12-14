@@ -2,7 +2,7 @@
 # Linux: cria o atalho do app na área de trabalho e na lista de aplicativos. Ele abre o painel numa janela própria,
 # com o servidor local escondido, e funciona sem internet (só a votação precisa dela).
 # O ícone e o nome acompanham os da premiação: mude em Configurações > Identidade e salve.
-# No terminal, nesta pasta: sh instalar-app.sh      Para tirar: sh instalar-app.sh remover
+# No terminal, nesta pasta: sh install-app.sh      Para tirar: sh install-app.sh remover
 cd "$(dirname "$0")"
 echo
 if ! command -v node >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then

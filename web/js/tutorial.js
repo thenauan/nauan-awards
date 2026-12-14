@@ -191,7 +191,7 @@ export const HELP = [
     steps: [
       ['Ligue a narração', 'Em Apresentação → Som e narração, ligue a chave Narração da categoria e dos indicados e aperte Salvar.'],
       ['Escolha a voz da IA', 'Na lista de vozes, cada uma mostra o idioma de origem e se é multilíngue. Vale para as vozes geradas daqui em diante.'],
-      ['Gere ou grave as vozes', 'No quadro Texto lido de cada indicado: o botão de IA gera a voz (abra antes o gerar-vozes.bat no computador), o microfone grava a sua própria voz e o envio aceita um áudio pronto. "Gerar as vozes que faltam" faz todas da categoria.'],
+      ['Gere ou grave as vozes', 'No quadro Texto lido de cada indicado: o botão de IA gera a voz (abra antes o generate-voices.bat no computador), o microfone grava a sua própria voz e o envio aceita um áudio pronto. "Gerar as vozes que faltam" faz todas da categoria.'],
       ['Ponha a música de fundo', 'Envie o arquivo e aperte Salvar. Na apresentação ao vivo, ela entra no primeiro clique ou tecla, em loop, bem baixinha (música ambiente), abaixa ainda mais na narração e nos envelopes e para enquanto um vídeo toca.'],
     ],
     feats: [
@@ -202,7 +202,7 @@ export const HELP = [
       ['volumeX', 'Silenciar', 'Na apresentação ao vivo, o botão de nota musical (ou a tecla N) silencia o som: a música de fundo e o som dos vídeos juntos. A narração tem o botão dela, e M liga ou desliga (desligada, o vídeo volta ao som normal).'],
     ],
     faq: [
-      ['Aparece "Gerador de vozes fechado".', 'Abra o gerar-vozes.bat (precisa do Python com "pip install edge-tts") e deixe a janela aberta enquanto gera as vozes.'],
+      ['Aparece "Gerador de vozes fechado".', 'Abra o generate-voices.bat (precisa do Python com "pip install edge-tts") e deixe a janela aberta enquanto gera as vozes.'],
       ['Dá para gerar a voz da IA no celular?', 'Não. No celular dá para gravar, ouvir e enviar um áudio pronto.'],
       ['A música de fundo não toca.', 'Confira se salvou depois de enviar o arquivo. O navegador só deixa tocar som depois do primeiro clique ou tecla na apresentação.'],
     ],
@@ -259,7 +259,7 @@ export const HELP = [
     steps: [
       ['Abra o painel com internet antes', 'Entre no painel uma vez com internet, no computador e no navegador que vai usar. Ele guarda uma cópia dos dados, do app e das fotos, vídeos e áudios da apresentação.'],
       ['Use normalmente', 'Sem conexão, o menu lateral mostra "Sem internet" e quantas mudanças esperam para ir ao servidor. Dá para editar, apurar, montar a apresentação e abrir a apresentação ao vivo.'],
-      ['Instale no computador (opcional)', 'Na pasta do app, abra o instalador do seu sistema: instalar-app.bat no Windows (atalho na área de trabalho e no menu Iniciar), instalar-app.command no Mac (o app na área de trabalho e em Aplicativos; se o Mac não deixar, botão direito → Abrir) ou instalar-app.sh no Linux (no terminal: sh instalar-app.sh; atalho na área de trabalho e na lista de aplicativos). O atalho abre o painel numa janela própria, sem barra do navegador, e o ícone e o nome dele acompanham os da premiação (Configurações → Identidade). Precisa do Node.js ou do Python.'],
+      ['Instale no computador (opcional)', 'Na pasta do app, abra o instalador do seu sistema: install-app.bat no Windows (atalho na área de trabalho e no menu Iniciar), install-app.command no Mac (o app na área de trabalho e em Aplicativos; se o Mac não deixar, botão direito → Abrir) ou install-app.sh no Linux (no terminal: sh install-app.sh; atalho na área de trabalho e na lista de aplicativos). O atalho abre o painel numa janela própria, sem barra do navegador, e o ícone e o nome dele acompanham os da premiação (Configurações → Identidade). Precisa do Node.js ou do Python.'],
       ['Deixe a internet voltar', 'Quando a conexão volta, as mudanças sobem sozinhas, na ordem em que foram feitas (fotos e vídeos novos primeiro), e o painel avisa.'],
     ],
     feats: [
@@ -308,7 +308,7 @@ export const HELP = [
     id: 'publicar', t: 'Colocar no ar', ic: 'globe',
     intro: 'O app tem duas partes: o banco de dados, que recebe os votos (Supabase, grátis), e o site, que quem vota abre pelo link. O site é só um conjunto de arquivos (a pasta web): qualquer hospedagem de site estático serve, com ou sem GitHub.',
     steps: [
-      ['O jeito fácil: o instalador', 'Na pasta do app, rode colocar-no-ar.bat (Windows), colocar-no-ar.command (Mac) ou sh colocar-no-ar.sh (Linux); precisa do Node.js. Ele pede uma chave do Supabase (supabase.com/dashboard/account/tokens → Generate new token) e, para publicar, uma do GitHub (github.com/settings/tokens/new, com repo e workflow marcados). Ele cria o banco, configura o login, publica o site e mostra o link e o código de administrador. Os passos abaixo são o jeito manual.'],
+      ['O jeito fácil: o instalador', 'Na pasta do app, rode go-live.bat (Windows), go-live.command (Mac) ou sh go-live.sh (Linux); precisa do Node.js. Ele pede uma chave do Supabase (supabase.com/dashboard/account/tokens → Generate new token) e, para publicar, uma do GitHub (github.com/settings/tokens/new, com repo e workflow marcados). Ele cria o banco, configura o login, publica o site e mostra o link e o código de administrador. Os passos abaixo são o jeito manual.'],
       ['Crie o banco no Supabase', 'Em supabase.com, crie um projeto grátis e rode, no SQL Editor, o arquivo supabase/instalar.sql. No fim aparece o seu código de administrador. Em Project Settings → API, copie o endereço e a chave anon para o web/js/config.js.'],
       ['Diga ao Supabase o endereço do site', 'Em Authentication → URL Configuration, ponha o link do site em Site URL e o mesmo link com ** no fim em Redirect URLs. É para lá que levam os links dos e-mails (confirmação da conta de admin e Esqueci meu PIN).'],
       ['Escolha onde pôr o site', 'Sem GitHub, o jeito mais simples é o Netlify Drop (app.netlify.com/drop): arraste a pasta web para a página e ele devolve um link na hora. Com GitHub, use o GitHub Pages. Também servem o Cloudflare Pages e o Vercel, entre outros.'],

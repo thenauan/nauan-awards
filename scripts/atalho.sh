@@ -1,6 +1,6 @@
 #!/bin/sh
 # Cria (ou refaz) o atalho do app no Mac e no Linux, com o ícone e o nome da premiação. É o que o atalho.ps1 faz
-# no Windows. Usado pelo instalar-app.command (Mac), pelo instalar-app.sh (Linux) e pelo servidor local (quando o
+# no Windows. Usado pelo install-app.command (Mac), pelo install-app.sh (Linux) e pelo servidor local (quando o
 # ícone da premiação muda no painel).
 #   --nome "Nome da premiação"   --icone caminho/do/icone.png   --remover (apaga os atalhos)
 #   --pastas "pasta1:pasta2"     (onde pôr o atalho; o padrão é a área de trabalho e a lista de aplicativos)

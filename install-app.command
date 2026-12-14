@@ -2,7 +2,7 @@
 # Mac: cria o app "Nauan Awards" na área de trabalho e em Aplicativos. Ele abre o painel numa janela própria,
 # com o servidor local escondido, e funciona sem internet (só a votação precisa dela).
 # O ícone e o nome acompanham os da premiação: mude em Configurações > Identidade e salve.
-# Dois cliques neste arquivo (se o Mac não deixar: botão direito > Abrir). Para tirar: sh instalar-app.command remover
+# Dois cliques neste arquivo (se o Mac não deixar: botão direito > Abrir). Para tirar: sh install-app.command remover
 cd "$(dirname "$0")"
 echo
 if ! command -v node >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then

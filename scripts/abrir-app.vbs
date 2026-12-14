@@ -1,4 +1,4 @@
-' Abre o app (o atalho do instalar-app.bat): liga o servidor local escondido, se ainda nao estiver ligado,
+' Abre o app (o atalho do install-app.bat): liga o servidor local escondido, se ainda nao estiver ligado,
 ' e abre o painel numa janela propria, sem barra de endereco. Funciona sem internet (so a votacao precisa dela).
 Option Explicit
 Dim sh, fs, root, port, url, http, up

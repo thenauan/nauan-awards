@@ -1,6 +1,6 @@
 // Ajudante local que gera as vozes da apresentação ao vivo (o painel do admin chama este endereço).
-// Liga sozinho junto com o servidor local do app (serve.mjs: o atalho do app, abrir-site e a demonstração);
-// sozinho: node scripts/vozes.mjs (ou gerar-vozes.bat), útil para quem usa o site publicado no GitHub Pages.
+// Liga sozinho junto com o servidor local do app (serve.mjs: o atalho do app, open-site e a demonstração);
+// sozinho: node scripts/vozes.mjs (ou generate-voices.bat), útil para quem usa o site publicado no GitHub Pages.
 // Leve: parado, só espera pedidos; o Python roda só na hora de gerar cada voz. Precisa do Python com o edge-tts
 // (o mesmo do Audiobook Generator); se faltar, o ajudante instala sozinho na primeira voz (pip install --user edge-tts).
 import { createServer } from 'node:http';

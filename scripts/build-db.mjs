@@ -3,7 +3,7 @@
 // TMDB e grava tudo o que o app usa: títulos em português do Brasil, em inglês e original, direção, elenco,
 // roteiro original/adaptado, pôster, cena, fotos, IMDb e Letterboxd.
 //
-// Uso (na pasta do projeto):  node scripts/build-db.mjs            (ou o gerar-banco.bat)
+// Uso (na pasta do projeto):  node scripts/build-db.mjs            (ou o build-movie-db.bat)
 //   Opções: --ano 2026   --dir dados   --sem-cache   --saida web/js/data-tmdb.js
 // O token do TMDB fica no arquivo .env (TMDB_TOKEN=...), que nunca vai para o Git nem para o site.
 //

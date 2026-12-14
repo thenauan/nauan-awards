@@ -1,5 +1,5 @@
 # Cria (ou refaz) o atalho do app na area de trabalho e no menu Iniciar, com o icone e o nome da premiacao.
-# Usado pelo instalar-app.bat e pelo servidor local (quando o icone da premiacao muda no painel).
+# Usado pelo install-app.bat e pelo servidor local (quando o icone da premiacao muda no painel).
 #   -Nome "Nome da premiacao"   -Icone caminho\do\icone.ico   -Remover (apaga os atalhos)
 param([string]$Nome = '', [string]$Icone = '', [switch]$Remover, [string[]]$Pastas = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs')))
 $ErrorActionPreference = 'Stop'

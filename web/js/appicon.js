@@ -1,6 +1,6 @@
 // O ícone do app acompanha o ícone escolhido para a premiação (Configurações → Identidade):
 // - na aba do navegador e no app instalado pelo navegador (o manifesto é refeito com o ícone novo);
-// - no atalho do computador (instalar-app.bat): o painel manda o ícone ao servidor local, que troca o do atalho.
+// - no atalho do computador (install-app.bat): o painel manda o ícone ao servidor local, que troca o do atalho.
 // Desenhado como o ícone original: fundo escuro com brilhos dourados e o A com a figura vazada.
 import { ICONS } from './icons.js';
 

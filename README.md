@@ -62,12 +62,12 @@ web/                       → o site publicado
 supabase/                  → scripts do banco (rode só o instalar.sql, que junta todos os outros)
 scripts/                   → servidor local, gerador do banco de filmes e das vozes
 dados/                     → listas de filmes e instruções do gerador (veja dados/LEIA-ME.md)
-abrir-site.bat             → abre o site no computador
-colocar-no-ar.bat/.command/.sh → instalador: cria o Supabase, configura e publica (scripts/colocar-no-ar.mjs)
-instalar-app.bat           → atalho do app no Windows (scripts/atalho.ps1 e abrir-app.vbs)
-instalar-app.command       → o app no Mac (scripts/atalho.sh e abrir-app.sh)
-instalar-app.sh            → atalho do app no Linux (scripts/atalho.sh e abrir-app.sh)
-gerar-banco.bat, gerar-vozes.bat
+open-site.bat             → abre o site no computador
+go-live.bat/.command/.sh → instalador: cria o Supabase, configura e publica (scripts/go-live.mjs)
+install-app.bat           → atalho do app no Windows (scripts/atalho.ps1 e abrir-app.vbs)
+install-app.command       → o app no Mac (scripts/atalho.sh e abrir-app.sh)
+install-app.sh            → atalho do app no Linux (scripts/atalho.sh e abrir-app.sh)
+build-movie-db.bat, generate-voices.bat
 .github/                   → publicação no Pages e avisos de atualização
 .githooks/pre-commit       → bloqueia o envio de segredos por engano
 ```
@@ -79,9 +79,9 @@ Ele cria o banco no Supabase, configura tudo e, se você quiser, publica o site 
 
 1. Instale o **[Node.js](https://nodejs.org)** (versão LTS) e, para publicar no GitHub, o **[Git](https://git-scm.com)**.
 2. Rode o instalador desta pasta:
-   - **Windows:** dois cliques em `colocar-no-ar.bat`.
-   - **Mac:** dois cliques em `colocar-no-ar.command` (se o Mac não deixar: botão direito → Abrir).
-   - **Linux:** no terminal, nesta pasta, `sh colocar-no-ar.sh`.
+   - **Windows:** dois cliques em `go-live.bat`.
+   - **Mac:** dois cliques em `go-live.command` (se o Mac não deixar: botão direito → Abrir).
+   - **Linux:** no terminal, nesta pasta, `sh go-live.sh`.
 3. Ele pede a **chave do Supabase**: entre em [supabase.com](https://supabase.com) (a conta é grátis), abra [Account → Access Tokens](https://supabase.com/dashboard/account/tokens), clique em **Generate new token**, dê um nome e copie (começa com `sbp_`).
 4. Ele pede a **chave do GitHub** (opcional, para publicar): abra [github.com/settings/tokens/new](https://github.com/settings/tokens/new), escreva um nome em *Note*, escolha 7 dias em *Expiration*, marque **repo** e **workflow**, clique em **Generate token** e copie (começa com `ghp_`). Para publicar em outro lugar, só aperte Enter.
 5. No fim, ele mostra o **link do site**, o **link do painel** e o **código de administrador**. Anote o código: ele não chega por e-mail.
@@ -127,14 +127,14 @@ O site é só a pasta `web/` (depois de preencher o `web/js/config.js`). Qualque
 Em qualquer uma, os votos e cadastros continuam no seu Supabase. No painel, **Como usar → Colocar no ar** explica o mesmo passo a passo.
 
 ### 🖥️ Instalar no computador (opcional)
-Para usar o painel como um programa, sem depender de site: dê dois cliques em **`instalar-app.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele cria o atalho na área de trabalho e no menu Iniciar, que abre o painel numa janela própria, com o servidor local escondido. O ícone e o nome do atalho acompanham os da premiação (com o Node.js). Na primeira vez, abra com internet. Para tirar os atalhos: `instalar-app.bat remover`.
-- **Mac:** dois cliques em **`instalar-app.command`** (se o Mac não deixar: botão direito → Abrir; ou no Terminal, `sh instalar-app.command`). Cria o app na área de trabalho e em Aplicativos, com o ícone e o nome da premiação. Para tirar: `sh instalar-app.command remover`.
-- **Linux:** no terminal, na pasta do app, `sh instalar-app.sh`. Cria o atalho na área de trabalho e na lista de aplicativos. Para tirar: `sh instalar-app.sh remover`.
+Para usar o painel como um programa, sem depender de site: dê dois cliques em **`install-app.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele cria o atalho na área de trabalho e no menu Iniciar, que abre o painel numa janela própria, com o servidor local escondido. O ícone e o nome do atalho acompanham os da premiação (com o Node.js). Na primeira vez, abra com internet. Para tirar os atalhos: `install-app.bat remover`.
+- **Mac:** dois cliques em **`install-app.command`** (se o Mac não deixar: botão direito → Abrir; ou no Terminal, `sh install-app.command`). Cria o app na área de trabalho e em Aplicativos, com o ícone e o nome da premiação. Para tirar: `sh install-app.command remover`.
+- **Linux:** no terminal, na pasta do app, `sh install-app.sh`. Cria o atalho na área de trabalho e na lista de aplicativos. Para tirar: `sh install-app.sh remover`.
 - No Mac e no Linux precisa do Node.js ou do Python 3, e a janela própria usa o Chrome, o Edge, o Chromium ou o Brave (sem eles, abre no navegador padrão).
 No site publicado (GitHub Pages), o painel também pode ser instalado pelo navegador e funciona sem internet depois de aberto uma vez.
 
 ### 🧪 Testar no computador
-Dê dois cliques em **`abrir-site.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele abre o site em `http://localhost:5501`.
+Dê dois cliques em **`open-site.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele abre o site em `http://localhost:5501`.
 
 
 
