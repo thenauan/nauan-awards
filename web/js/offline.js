@@ -9,7 +9,7 @@ const NO_COPY = 'Sem internet, e este navegador ainda não tem uma cópia dos da
 const BUCKET = 'cerimonia';
 export const MEDIA_CACHE = 'na-media'; // o mesmo nome do sw.js
 // chave de cada tabela (para gravar por cima na cópia)
-const KEYS = { ceremony_items: ['category', 'value'], finalists: ['category', 'value'], settings: ['id'] };
+const KEYS = { ceremony_items: ['category', 'value'], finalists: ['category', 'value'], settings: ['id'], phases: ['code'], vote_rules: ['phase', 'category'], group_members: ['group_id', 'email'], phase_lists: ['phase', 'category', 'value'] };
 // funções que só leem: a última resposta fica guardada
 const KEEP_RPC = new Set(['am_i_admin', 'admin_code', 'list_admins', 'public_settings']);
 

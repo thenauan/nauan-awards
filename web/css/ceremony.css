@@ -251,6 +251,28 @@ h1.cname.cbig{font-size:calc(118px*var(--fz,1));line-height:1.02;white-space:nor
 /* a marca na abertura: em duas linhas (padrão) ou numa linha só */
 [data-marca=uma] .sp-in{flex-direction:row;align-items:baseline;gap:.32em}
 [data-marca=uma] .splash .s1,[data-marca=uma] .splash .s2{transform:none;font-size:104px}
+/* movimento da marca (Aparência → Movimento da marca): o padrão chega perto e se afasta (breathe, acima);
+   as outras opções trocam esse movimento por outro, sempre devagar e sem parar */
+@property --ls{syntax:'<length>';inherits:true;initial-value:0px}
+html:not([data-letras=respira]) .sp-in{animation:none}
+/* letras se separando e se juntando: o espaço entre elas abre e fecha (o mesmo espaço à esquerda mantém a palavra no centro) */
+[data-letras=separa] .splash :is(.s1,.s2){letter-spacing:calc(.06em + var(--ls));padding-left:var(--ls);animation:lsOpen 6s ease-in-out infinite alternate}
+[data-letras=separa] .splash .s2{animation-delay:-1.5s}
+[data-letras=separa] .splash .award-a{margin-right:calc(.03em + var(--ls))} /* o A do troféu é imagem: ganha o mesmo espaço das letras */
+@keyframes lsOpen{from{--ls:-.02em}to{--ls:.2em}}
+/* linhas passando uma pela outra: a de cima vai para a direita, a de baixo para a esquerda; se cruzam e voltam ao desalinho */
+[data-letras=linhas] .splash .s1{animation:lnA 9s cubic-bezier(.45,0,.55,1) infinite alternate}
+[data-letras=linhas] .splash .s2{animation:lnB 9s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes lnA{to{translate:1.1em 0}}
+@keyframes lnB{to{translate:-1.1em 0}}
+[data-marca=uma][data-letras=linhas] .splash .s1{animation-name:lnA1}
+[data-marca=uma][data-letras=linhas] .splash .s2{animation-name:lnB1}
+@keyframes lnA1{to{translate:-.18em -.14em}}
+@keyframes lnB1{to{translate:.18em .14em}}
+/* linhas subindo e descendo, cada uma no seu tempo, como se flutuassem */
+[data-letras=ondas] .splash .s1{animation:flA 7s ease-in-out infinite alternate}
+[data-letras=ondas] .splash .s2{animation:flA 7s ease-in-out -3.5s infinite alternate}
+@keyframes flA{from{translate:0 -.07em}to{translate:0 .07em}}
 
 /* ===== dezembro de 2026 ===== */
 /* desfoque progressivo em 3 camadas (antes 6): o mesmo efeito com metade do trabalho a cada quadro */
@@ -316,6 +338,6 @@ html.lite:is([data-fundo=reflexos],[data-fundo=tudo]) :is(.wblock .cname,.top .t
 html.lite .top>.brand::after,html.lite .centered>.brand::after,html.lite .allhead>.brand::after,html.lite .side-l>.brand::after,html.lite .ltx>.cname::after{display:none}
 html.lite .jump{background:rgba(20,13,8,.97)}
 html.lite .cbtn{background:rgba(40,30,22,.92)}
-html.lite .halo,html.lite .sp-in,html.lite .sheen,html.lite .on .sheen,html.lite .capw::before,html.lite .vframe::before{animation:none!important}
+html.lite .splash :is(.s1,.s2),html.lite .halo,html.lite .sp-in,html.lite .sheen,html.lite .on .sheen,html.lite .capw::before,html.lite .vframe::before{animation:none!important}
 html.lite .sheen{background:none!important;color:var(--gold-2)!important}
 html.lite .fx *,html.lite .shine *{animation:none!important}

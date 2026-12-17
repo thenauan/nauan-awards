@@ -16,21 +16,25 @@ import { esc, fmtDateTime, fmtWhen, applyLite, norm, split } from './util.js';
 import { I, BRAND, ICONS, iconSvg } from './icons.js';
 import { AWARD, applyAward, applyRememberedAward, defaultAward, CATALOG, available, VOTOS, TIPOS, GENEROS, winWord, isRank, isSong, obra, obras, Obra, isCinema } from './award.js';
 import { TEMPLATES, tplOf, tplIcon, renderPhotos, loadFile, toJpeg } from './photos.js';
-import { THEMES, INKS, FONTS, BGS, SHINES, TRS, LAYOUTS, SIZES, MARCAS, THEME_DEFAULT, themeOf, applyTheme, applyRememberedTheme } from './theme.js';
+import { THEMES, INKS, FONTS, BGS, SHINES, TRS, LAYOUTS, SIZES, MARCAS, LETRAS, THEME_DEFAULT, themeOf, applyTheme, applyRememberedTheme } from './theme.js';
 import { initAwardTab, tabPremiacao, awardClick, awardChange, hydrateAward, setupAward, saveAward } from './admin-award.js';
 import { maybeNews } from './novidades.js';
 import { ready as i18nReady, LANG, LANGS, setLang, LOCALE } from './i18n.js';
 await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { isLite, setLite, liteRecommended } from './lite.js';
 import { warmMedia, mediaUrlsIn } from './offline.js';
-import { loadAll, nominations, winners, bolaoBoard, ballots, planilhasOf } from './results.js';
+import { loadAll, nominations, stages, winners, bolaoBoard, ballots, planilhasOf, setWinPicks, winPick, TIE_KEY } from './results.js';
+import { initPhases, tabFases, tabBancadas, tabQuem, phasesClick, phasesChange, phaseAlerts } from './admin-phases.js';
+import { phaseList, phaseDates, phaseName, isExtra, XPHASES } from './award.js';
 import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError } from './ui.js';
 
 const el = document.getElementById('adm');
 applyLite(); applyRememberedTheme(); applyRememberedAward();
 const A = { tab: 'geral', phase: 'ind', data: null, noms: null, wins: null, showPins: false, pins: null, filterCat: ORDER.ind[0], filterPhase: 'ind', side: false, xlsxPins: false, bpDetail: false, source: null, promo: { list: null, counts: [], busy: false, key: '', edit: null, draft: new Map(), pres: null, env: false, envCards: null }, safe: { list: null, missing: false, busy: false },
   cer: { cat: CEREMONY_ORDER[0], rows: new Map(), missing: false, helper: null, voice: (() => { try { return localStorage.getItem('na-voice') || VOICES[0][0]; } catch { return VOICES[0][0]; } })(), busy: new Set(), playing: null } };
+// as fases, na ordem (as novas, como uma pré-lista, entram entre as Indicações e a Votação ao carregar os dados)
 const PH = { ind: 'Indicações', win: 'Votação', bolao: 'Bolão' };
+const syncPH = () => { Object.keys(PH).forEach(k => delete PH[k]); phaseList().forEach(p => { PH[p] = phaseName(p); }); };
 // fotos da festa (Divulgação → Fotos): ficam só neste navegador, não vão para o banco
 A.fotos = { list: [], tpl: 'quatro-linhas', out: [], busy: false };
 const TABS = [
@@ -52,6 +56,9 @@ const PAGES = [
   ['aw_ident', 'Identidade', I.sparkles, 'Nome, marca, ícone e o que concorre.', 'config'],
   ['aw_cats', 'Categorias', I.grid, 'O modelo, as categorias e as regras de cada uma.', 'config'],
   ['aw_adm', 'Administradores', I.key, 'O código de acesso e quem é admin.', 'config'],
+  ['cfg_fases', 'Fases', I.ordered, 'Fases novas, como uma pré-lista, e a lista de cada uma.', 'config'],
+  ['cfg_bancadas', 'Bancadas e convites', I.users, 'Grupos de votantes e o código de cada pessoa.', 'config'],
+  ['cfg_quem', 'Quem vota', I.vote, 'Quem vota em cada fase e categoria.', 'config'],
   ['cfg_app', 'Este aparelho', I.tv, 'Idioma e versão leve. Vale só aqui.', 'config'],
   ['dados_banco', 'Banco de sugestões', I.film, 'O que aparece quando alguém digita.', 'config'],
   ['dados_planilhas', 'Planilhas', I.download, 'Exportar os dados ou importar uma planilha.', 'config'],
@@ -70,7 +77,7 @@ const PAGES = [
   ['ajuda_t', 'Tópico', I.book, '', 'ajuda'],
 ];
 const DYN = { cer_cat: () => CATS[A.cer.cat]?.n, votos_cat: () => CATS[A.filterCat]?.n, ap_fase: () => PH[A.phase], dv_sec: () => PSECS.find(x => x[0] === promoSec())?.[1], ajuda_t: () => helpTopic()?.t };
-const HUB_SECS = { config: [['Edição', ['cfg_edicao', 'cfg_festa', 'cfg_look']], ['Premiação', ['aw_ident', 'aw_cats', 'aw_adm']], ['Dados', ['dados_banco', 'dados_planilhas', 'seguranca']], ['App', ['cfg_app']]],
+const HUB_SECS = { config: [['Edição', ['cfg_edicao', 'cfg_festa', 'cfg_look']], ['Votação', ['cfg_fases', 'cfg_bancadas', 'cfg_quem']], ['Premiação', ['aw_ident', 'aw_cats', 'aw_adm']], ['Dados', ['dados_banco', 'dados_planilhas', 'seguranca']], ['App', ['cfg_app']]],
   cerimonia: [['', ['cer_conteudo', 'aw_ordem', 'aw_esp', 'aw_perf', 'aw_som', 'aw_auto']]] };
 const pageOf = t => PAGES.find(p => p[0] === t);
 const ALL_TABS = [...TABS, ...FOOT_TABS, ...PAGES];
@@ -191,6 +198,7 @@ const setSide = open => { if (!isMobile()) open = true; setSideUI(el, A, open); 
 const sideOpen = () => A.side || !isMobile();
 installScroll(el);
 initAwardTab({ A, el, render: () => render(), refresh: () => refresh() });
+initPhases({ A, render: () => render(), refresh: () => refresh(), hb: (...x) => hb(...x), saveAwardPart: p => saveAwardPart(p) });
 
 // Refaz a apuração (inclusive as rodadas de Melhor Filme). Com uma planilha importada, usa os dados dela.
 async function refresh() {
@@ -254,12 +262,14 @@ function alerts(d) {
   const unknown = d.votes.filter(v => v.phase === 'ind' && v.status === 'valid' && POOLS[v.category] && !inBank(v.category, v.value)).length;
   if (unknown) out.push({ tab: 'votos', n: unknown, text: `${unknown} ${unknown === 1 ? 'indicação com nome' : 'indicações com nomes'} fora do banco de sugestões. Veja se é erro de digitação.` });
   const ties = Object.entries(A.noms || {}).filter(([k, r]) => r?.tie && !tieDone(k));
-  if (ties.length) out.push({ tab: 'finalistas', n: ties.length, text: `Empate na última vaga de ${ties.map(([k]) => CATS[k]?.n || k).join(', ')}: escolha quem entra em Resultados → Finalistas.` });
+  if (ties.length) out.push({ tab: 'finalistas', n: ties.length, text: `Empate na última vaga de ${ties.map(([k]) => CATS[k]?.n || k).join(', ')}: abra Resultados → Finalistas e toque em Desempatar.` });
   if (d.issues?.length) out.push({ tab: 'seguranca', n: d.issues.length, text: `Dados com problema ficaram de fora da apuração: ${d.issues.join('; ')}.` });
+  out.push(...phaseAlerts(d)); // quem vota e as listas das fases novas
   return out;
 }
 function recompute() {
-  A.noms = nominations(A.data);
+  // indicações → fases novas → finalistas (A.noms: de onde saem os finalistas; A.indNoms: a apuração das indicações)
+  syncPH(); A.stages = stages(A.data); A.indNoms = A.stages.ind; A.noms = A.stages.noms;
   A.wins = winners(A.data, A.noms);
   A.dupes = findDupes(A.data); A.alerts = alerts(A.data);
   // avisa sozinho quando aparece um problema novo (uma vez por problema)
@@ -270,7 +280,7 @@ function recompute() {
 // Apresentação ao vivo: o que o admin editou de cada indicado
 async function loadCer() {
   const { data, error } = await sb.from('ceremony_items').select('*');
-  A.cer.missing = !!error; A.cer.rows = error ? new Map() : rowsMap(data);
+  A.cer.missing = !!error; A.cer.rows = error ? new Map() : rowsMap(data); setWinPicks(error ? [] : data);
 }
 
 // Entrada do admin. Primeiro acesso: crie a conta (ou entre com uma que já existe) e digite o código de
@@ -361,7 +371,7 @@ const DAY = 864e5;
 const inTime = ms => { const h = Math.round(ms / 36e5); return h < 1 ? 'em menos de 1 hora' : h < 48 ? `em ${h} ${h === 1 ? 'hora' : 'horas'}` : `em ${Math.round(ms / DAY)} dias`; };
 const dayLbl = t => new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }).replace('.', '');
 function phaseState(s, p, t = Date.now()) {
-  const a = Date.parse(s[p + '_start']), b = Date.parse(s[p + '_end']);
+  const [d0, d1] = phaseDates(s, p); const a = Date.parse(d0), b = Date.parse(d1);
   if (!a || !b) return { st: 'none', text: 'Sem datas' };
   if (t > b) return { st: 'done', text: 'Encerrada', a, b };
   if (t < a) return { st: 'soon', text: `Abre ${inTime(a - t)}`, a, b };
@@ -369,14 +379,14 @@ function phaseState(s, p, t = Date.now()) {
 }
 function tabGeral() {
   const d = A.data; const s = d.settings; const t = Date.now();
-  const st = Object.fromEntries(['ind', 'win', 'bolao'].map(p => [p, phaseState(s, p, t)]));
+  const st = Object.fromEntries(phaseList().map(p => [p, phaseState(s, p, t)]));
   const regs = p => d.regs.filter(r => r.phase === p && r.status === 'valid');
   // a fase em foco: a escolhida; senão a aberta; senão a última que encerrou; senão a primeira
-  const p = A.gph || ['ind', 'win', 'bolao'].find(x => st[x].st === 'open' || st[x].st === 'paused') || [...['ind', 'win', 'bolao']].reverse().find(x => st[x].st === 'done') || 'ind';
+  const p = (st[A.gph] && A.gph) || phaseList().find(x => st[x].st === 'open' || st[x].st === 'paused') || [...phaseList()].reverse().find(x => st[x].st === 'done') || 'ind';
   const R = regs(p); const ids = new Set(R.map(r => r.voter_id));
   const done = v => ORDER[p].filter(k => d.votes.some(x => x.voter_id === v && x.phase === p && x.category === k && x.status === 'valid')).length;
   const full = R.filter(r => done(r.voter_id) === ORDER[p].length).length;
-  const cards = ['ind', 'win', 'bolao'].map(x => { const n = regs(x).length; return `<button class="stat pick ${x === p ? 'on' : ''}" data-a="gph" data-v="${x}" aria-pressed="${x === p}"><span class="label">${PH[x]}</span><b>${n}</b><span class="hint">${n === 1 ? 'cadastro' : 'cadastros'} · <span class="pst ${st[x].st}">${st[x].text}</span></span></button>`; }).join('');
+  const cards = phaseList().map(x => { const n = regs(x).length; return `<button class="stat pick ${x === p ? 'on' : ''}" data-a="gph" data-v="${x}" aria-pressed="${x === p}"><span class="label">${PH[x]}</span><b>${n}</b><span class="hint">${n === 1 ? 'cadastro' : 'cadastros'} · <span class="pst ${st[x].st}">${st[x].text}</span></span></button>`; }).join('');
 
   // cadastros por dia, do início da fase até hoje (ou até o fim)
   const ph = st[p]; let chart = '<p class="hint">Defina as datas da fase para ver o gráfico.</p>';
@@ -399,20 +409,22 @@ function tabGeral() {
     const board = bolaoBoard(d, A.wins).slice(0, 5); const anyWin = ORDER.win.some(k => A.wins[k]?.winner);
     lead = !board.length ? '<p class="hint">Sem apostas ainda.</p>' : `<div class="prows">${board.map((b, i) => `<div class="lrow"><span class="rk">${i + 1}º</span><span class="nm">${esc(b.name)}</span><span class="rv-n">${b.pts} ${b.pts === 1 ? 'acerto' : 'acertos'}</span></div>`).join('')}</div>${anyWin ? '' : '<p class="hint">Os acertos contam a partir dos vencedores da votação.</p>'}`;
   } else {
-    const rows = (p === 'ind' ? ORDER.ind.flatMap(k => CATS[k].divide || [k]) : ORDER.win).map(k => {
-      const r = p === 'ind' ? A.noms[k] : A.wins[k]; const top = p === 'ind' ? r?.first?.[0] : r?.counts?.[0];
+    // nas indicações e nas fases novas: o mais votado em 1º lugar; na votação, quem venceria agora
+    const ix = p !== 'win';
+    const rows = (p === 'ind' ? ORDER.ind.flatMap(k => CATS[k].divide || [k]) : ORDER[p] || []).map(k => {
+      const r = p === 'ind' ? A.indNoms[k] : ix ? A.stages?.tallies?.[p]?.[k] : A.wins[k]; const top = ix ? r?.first?.[0] : r?.counts?.[0];
       if (!top) return '';
       const name = p === 'win' && r.tie ? r.tied.join(' e ') : p === 'win' && r.winner ? r.winner : top.value; const tie = p === 'win' ? r.tie : r.first[1] && r.first[1].votes === top.votes;
       return `<div class="lrow"><span class="cat">${esc(CATS[k]?.n || k)}</span><span class="nm" title="${esc(name)}">${esc(name)}</span><span class="rv-n">${tie ? 'Empate' : pct(top.votes, r.ballots)}</span></div>`;
     }).join('');
-    lead = rows ? `<div class="prows">${rows}</div><p class="hint">${p === 'ind' ? 'O mais votado em 1º lugar em cada categoria.' : 'Quem vence se a votação acabasse agora (nas categorias com ranking, depois das rodadas).'}</p>` : '<p class="hint">Sem votos ainda.</p>';
+    lead = rows ? `<div class="prows">${rows}</div><p class="hint">${ix ? 'O mais votado em 1º lugar em cada categoria.' : 'Quem vence se a votação acabasse agora (nas categorias com ranking, depois das rodadas).'}</p>` : '<p class="hint">Sem votos ainda.</p>';
   }
   // o que falta preparar
   const fin = ORDER.win.filter(k => d.finalists.some(f => f.category === k)).length;
   const cer = CEREMONY_ORDER.map(k => [CAT_KEY, ...nomineesOf(d, A.noms, k)].map(v => itemOf(A.cer.rows, k, v))).flat();
   const voices = cer.filter(i => i.audio).length; const vids = CEREMONY_ORDER.filter(k => itemOf(A.cer.rows, k, CAT_KEY).video).length;
   const check = [
-    [['ind', 'win', 'bolao'].every(x => st[x].st !== 'none'), 'Datas das três fases', 'cfg_edicao'],
+    [phaseList().every(x => st[x].st !== 'none'), XPHASES.length ? 'Datas de todas as fases' : 'Datas das três fases', XPHASES.some(f => st[f.code].st === 'none') ? 'cfg_fases' : 'cfg_edicao'],
     [fin === ORDER.win.length, `Finalistas publicados: ${fin} de ${ORDER.win.length} categorias`, 'finalistas'],
     [voices === cer.length && cer.length > 0, `Narrações prontas: ${voices} de ${cer.length}`, 'cerimonia'],
     [null, `Vídeos de apresentador: ${vids} de ${CEREMONY_ORDER.length} categorias (opcional)`, 'cerimonia'],
@@ -433,10 +445,12 @@ function tabGeral() {
 
 function tabApuracao() {
   const p = A.phase; let h = '';
-  if (p === 'ind') {
-    h += `<div class="legend"><span><i></i>Indicado</span><span><i class="g"></i>Não indicado</span><span>Votos = 1º lugar nas cédulas</span></div>`;
-    for (const k of ORDER.ind.flatMap(k => CATS[k].divide || [k])) {
-      const r = A.noms[k]; if (!r) continue;
+  // indicações e fases novas (pré-listas): a mesma apuração (preferencial ou os mais citados)
+  const tallyNow = p === 'ind' ? A.indNoms : A.stages?.tallies?.[p] || {};
+  if (p === 'ind' || isExtra(p)) {
+    h += `<div class="legend"><span><i></i>${p === 'ind' ? 'Indicado' : 'Passa'}</span><span><i class="g"></i>${p === 'ind' ? 'Não indicado' : 'Não passa'}</span><span>Votos = 1º lugar nas cédulas</span></div>`;
+    for (const k of p === 'ind' ? ORDER.ind.flatMap(k => CATS[k].divide || [k]) : ORDER[p] || []) {
+      const r = tallyNow[k]; if (!r) continue;
       const first = new Map(r.first.map(x => [norm(x.value), x.votes]));
       // todos os que apareceram nas cédulas, inclusive quem não teve nenhum 1º lugar
       const all = [...new Set([...r.elected, ...r.first.map(x => x.value), ...(r.rounds?.[0]?.row || []).map(x => x.value)])];
@@ -444,16 +458,18 @@ function tabApuracao() {
       const max = Math.max(1, ...r.first.map(x => x.votes));
       // indicados primeiro (pelos votos de 1º lugar; no empate, a ordem da apuração), depois os demais
       const elected = r.elected.map((v, i) => [v, i]).sort((a, b) => (first.get(norm(b[0])) || 0) - (first.get(norm(a[0])) || 0) || a[1] - b[1]).map(x => x[0]);
-      // empate na última vaga: os empatados ficam marcados (quem entra, o admin escolhe em Finalistas)
+      // empate na última vaga: os empatados ficam marcados (quem entra, o admin escolhe em Finalistas). O botão de
+      // desempatar só aparece na etapa de onde saem os finalistas; numa etapa antes de uma pré-lista, todos os empatados entram na lista
       const tied = new Set(r.tie?.among || []);
       const rows = [...elected, ...rest].map((v, i) => rrow(i + 1 + 'º', v, first.get(norm(v)) || 0, max, r.elected.includes(v), tied.has(v) ? ' <span class="st">Empate na última vaga</span>' : ''));
-      h += `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${r.tie ? ` <span class="st">Empate: escolha em Finalistas</span>` : ''}</h3><span class="hint">${r.ballots} ${r.ballots === 1 ? 'cédula' : 'cédulas'} · cota ${r.quota}</span></div>
-        <div class="res">${rows.join('') || '<p class="hint">Sem indicações.</p>'}</div></div>`;
+      h += `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${r.tie && A.noms[k] === r ? ` <button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${tieDone(k) ? 'Trocar o desempate' : 'Desempatar'}</span>${I.check}</button>` : ''}</h3><span class="hint">${r.ballots} ${r.ballots === 1 ? 'cédula' : 'cédulas'} · cota ${r.quota}</span></div>
+        <div class="res">${rows.join('') || `<p class="hint">${p === 'ind' ? 'Sem indicações.' : 'Sem votos nesta fase.'}</p>`}</div></div>`;
     }
   } else if (p === 'win') {
     h += `<div class="legend"><span><i></i>Vencedor</span><span><i class="g"></i>Demais indicados</span></div>`;
     for (const k of ORDER.win) {
-      const r = A.wins[k]; const tie = r.tie ? ' <span class="st">Empate: todos vencem</span>' : '';
+      const r = A.wins[k]; const tie = r.tie ? ` <span class="st">Empate: todos vencem</span> <button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="win"><span class="bl">Escolher um vencedor</span>${I.trophy}</button>`
+        : r.chosen ? ` <span class="st">Desempatado por você</span> <button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="win"><span class="bl">Trocar</span>${I.swap}</button>` : '';
       if (CATS[k].voto === 'ranking') { h += bestPictureRounds(r, tie, k); continue; }
       const counts = r.counts || []; const max = Math.max(1, ...counts.map(x => x.votes));
       h += `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${tie}</h3><span class="hint">${votesWord(r.ballots)}${r.points ? ' · em pontos' : ''}</span></div>
@@ -485,7 +501,7 @@ function bestPictureRounds(r, tie, k) {
       return rrow(i + 1 + 'º', x.value, x.votes, max, last && won(x.value), (gain > 0 ? ` <span class="hint">+${gain}</span>` : '') + tag);
     }).join('');
     const names = outs.map(o => o.value); const nm = names.length > 1 ? names.slice(0, -1).join(', ') + ' e ' + names.at(-1) : names[0];
-    const note = last ? (r.tie ? `Empate entre ${esc(r.tied.join(' e '))}: todos vencem` : r.winner ? `${esc(r.winner)} passou da metade (${active} votos em jogo)` : '')
+    const note = last ? (r.tie ? `Empate entre ${esc(r.tied.join(' e '))}: todos vencem` : r.chosen ? `Empate entre ${esc(r.chosen.join(' e '))}: você escolheu ${esc(r.winner)}` : r.winner ? `${esc(r.winner)} passou da metade (${active} votos em jogo)` : '')
       : names.length > 1 ? `${esc(nm)} empataram em último e saem juntos; os votos vão para a próxima escolha de cada cédula` : `${esc(nm || '')} sai; os votos dele vão para a próxima escolha de cada cédula`;
     return `<div class="round"><div class="round-h">Rodada ${n + 1}<span>${note}</span></div><div class="res">${lines}</div></div>`;
   }).join('');
@@ -532,6 +548,7 @@ function bpDetail(r) {
       ${t.to.map(x => `<div class="drow sm" title="${x.votes} de ${t.votes} votos de ${esc(t.out)}"><span class="dn"><span class="nm">${esc(x.value)}</span></span>${bar(x.votes / t.votes * 100, 'ink')}<span class="dv">${pct(x.votes, t.votes)}<small>${x.votes}</small></span></div>`).join('')}
       ${t.exhausted ? `<div class="drow sm"><span class="dn"><span class="nm">Sem próxima escolha</span></span>${bar(t.exhausted / t.votes * 100, 'ink')}<span class="dv">${pct(t.exhausted, t.votes)}<small>${t.exhausted}</small></span></div>` : ''}</div>`
       : r.tie ? `<div class="dmove"><div class="dm-h">Empate: <b>${esc(r.tied.join(' e '))}</b> ficaram com ${pct(row[0].votes, active)} cada e vencem juntos.</div></div>`
+      : r.chosen ? `<div class="dmove"><div class="dm-h">Empate entre <b>${esc(r.chosen.join(' e '))}</b>, com ${pct(row[0].votes, active)} cada. Você escolheu <b>${esc(r.winner)}</b>.</div></div>`
       : (r.winner ? `<div class="dmove"><div class="dm-h"><b>${esc(r.winner)}</b> passa de 50% com ${pct(row[0].votes, active)} e vence.</div></div>` : '');
     return `<div class="dround"><div class="round-h">Rodada ${n + 1}<span>${votesWord(active)} em jogo</span></div><div class="res">${lines}</div>${move}</div>`;
   }).join('')}</div>`;
@@ -590,6 +607,7 @@ function tabConfig(part = 'edicao') {
       ${opt('layout', 'Categoria e nome nas telas', LAYOUTS)}
       ${opt('tam', 'Tamanho dos textos', SIZES)}
       ${opt('marca', 'Marca na abertura da apresentação', MARCAS)}
+      ${opt('letras', 'Movimento da marca na apresentação', LETRAS)}
       ${swRow('Faixa de luz na troca', `<select class="f" data-th="luz" aria-label="Faixa de luz na troca"><option value="true" ${th.luz ? 'selected' : ''}>Sim</option><option value="false" ${th.luz ? '' : 'selected'}>Não</option></select>`, 'sparkles')}
     </div>
     <div class="thprevs">
@@ -646,10 +664,13 @@ function tabFinalistas() {
   A.hdrx = hb('publish', 'Publicar finalistas', I.send, 'accent');
   const cur = {}; A.data.finalists.forEach(f => { (cur[f.category] ||= []).push(f.value); });
   const open = ORDER.win.filter(k => A.noms[k]?.tie && !tieDone(k));
+  // empate esperando escolha: o pop-up de desempate abre sozinho (uma vez por categoria a cada abertura do painel)
+  const ask = open.find(k => !A.tieAsked?.has(k));
+  if (ask) { (A.tieAsked ||= new Set()).add(ask); setTimeout(() => { if (A.tab === 'finalistas' && !popOpen()) tiePop(ask, 'ind', null); }, 450); }
   return `<div class="panel"><p class="p">Os finalistas vêm da apuração das indicações e aparecem na votação e no bolão. Quando um empate decide a última vaga, o app não escolhe: você escolhe quem entra, e só então dá para publicar.</p>
-    ${open.length ? `<p class="p env-warn">Falta escolher: ${esc(open.map(k => CATS[k].n).join(', '))}.</p>` : ''}</div>
+    ${open.length ? `<p class="p env-warn">Falta desempatar: ${esc(open.map(k => CATS[k].n).join(', '))}.</p><div class="row">${open.map(k => `<button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">Desempatar ${esc(CATS[k].n)}</span>${I.check}</button>`).join('')}</div>` : ''}</div>
     ${ORDER.win.map(k => { const pub = cur[k] || []; const calc = A.noms[k]?.elected || []; const t = A.noms[k]?.tie; const picks = tiePicks(k);
-      const tieBlock = !t ? '' : `<div class="round tie"><div class="round-h">Empate na última vaga<span>${t.seats === 1 ? 'Escolha 1' : `Escolha ${t.seats}`} entre ${t.among.length} com os mesmos votos (${picks.length} de ${t.seats})</span></div>
+      const tieBlock = !t ? '' : `<div class="round tie"><div class="round-h">Empate na última vaga<span>${t.seats === 1 ? 'Escolha 1' : `Escolha ${t.seats}`} entre ${t.among.length} com os mesmos votos (${picks.length} de ${t.seats})</span><button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${picks.length === t.seats ? 'Trocar' : 'Desempatar'}</span>${I.check}</button></div>
         <div class="res">${t.among.map(v => { const on = picks.includes(v); const pubd = pub.some(x => norm(x) === norm(v));
           return `<div class="rrow fin ${on ? 'win' : ''}"><span class="rk"><button class="chk ${on ? 'on' : ''}" data-a="tiepick" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${on}" aria-label="${on ? 'Tirar' : 'Escolher'} ${esc(v)}" data-tip="${on ? 'Tirar' : 'Escolher'}">${I.check}</button></span><span class="rv-name"><span class="nm">${esc(v)}</span></span><span class="rv-n">${on ? 'Escolhido' : pubd ? 'Publicado antes' : ''}</span></div>`; }).join('')}</div></div>`;
       return `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}</h3><span class="hint">${pub.length ? pub.length + ' publicados' : 'nada publicado'}</span></div>
@@ -1097,7 +1118,7 @@ function envView() {
   const bad = cards.filter(c => c.missing || c.tie); // empate não é erro: o cartão leva os nomes de todos os vencedores
   return `<div class="pe-wrap"><aside class="pe-side">
       <h3 class="pe-h">Cartões dos envelopes</h3>
-      ${bad.length ? `<p class="p env-warn">${bad.map(c => `<b>${esc(c.cat)}</b>: ${c.missing ? 'sem vencedor' : `empate: o cartão leva ${c.ties.length === 2 ? 'os dois nomes' : `os ${c.ties.length} nomes`}`}`).join('<br>')}</p>` : ''}
+      ${bad.length ? `<p class="p env-warn">${bad.map(c => `<b>${esc(c.cat)}</b>: ${c.missing ? 'sem vencedor' : `empate: o cartão leva ${c.ties.length === 2 ? 'os dois nomes' : `os ${c.ties.length} nomes`} (para escolher um vencedor, use Desempatar em Resultados → Apuração)`}`).join('<br>')}</p>` : ''}
       <p class="hint">Um cartão por categoria, com o vencedor da votação e o título e subtítulo da Apresentação → Conteúdo. Cada cartão tem 14,1 × 9,7 cm (a proporção do envelope de 16 × 11 cm, com folga para entrar e sair fácil); cabem 4 por folha A4.</p>
       <p class="hint">Na impressão: papel A4, orientação paisagem, escala 100% (ou "tamanho real"), sem margens extras. Corte pelas marcas cinza das bordas, ligando as de lados opostos com uma régua. Para salvar em PDF, escolha "Salvar como PDF" como impressora.</p>
     </aside><div class="env-prev"><iframe class="env-frame" title="Prévia dos cartões"></iframe></div></div>`;
@@ -1478,6 +1499,7 @@ function render() {
   const AW = { aw_ident: 'ident', aw_cats: 'cats', aw_adm: 'adm', aw_ordem: 'ordem', aw_esp: 'esp', aw_perf: 'perf', aw_som: 'som', aw_auto: 'auto' };
   let body = AW[A.tab] ? (setTimeout(() => hydrateAward(el), 0), tabPremiacao(AW[A.tab], A.tab === 'aw_som' ? voicePanel() : '').replace(/<div class="row aw-save">[\s\S]*?<\/button>\s*<button[\s\S]*?<\/button><\/div>/, ''))
     : { geral: tabGeral, apuracao: tabApCards, ap_fase: tabApuracao, votantes: tabVotantes, votos: tabVotosCards, votos_cat: tabVotos, cer_cat: tabCer, config: () => tabCards('config'), cerimonia: () => tabCards('cerimonia'), cer_conteudo: tabCerCards, ...Object.fromEntries([...GROUPS, ...FOOT_GROUPS].map(g => [HUB(g[0]), tabHub])),
+      cfg_fases: tabFases, cfg_bancadas: tabBancadas, cfg_quem: tabQuem,
       cfg_edicao: () => tabConfig('edicao'), cfg_festa: () => tabConfig('festa'), cfg_look: () => tabConfig('look'), cfg_app: devPanel, dados_banco: bancoPanel, dados_planilhas: tabPlanilhas,
       finalistas: tabFinalistas, divulgacao: tabDvCards, dv_sec: tabPromo, seguranca: tabSafe, ajuda: tabHelp, ajuda_t: tabHelpTopic }[A.tab]();
   const grpChanged = groupOf(lastTab || '')?.[0] !== groupOf(A.tab)[0];
@@ -1582,8 +1604,46 @@ function tieToggle(k, v) {
   else if (l.length < t.seats) l = [...l, v];
   else if (t.seats === 1) l = [v]; // uma vaga só: trocar a escolha
   else return toast(`Já escolheu ${t.seats}. Tire um para trocar.`);
+  tieSet(k, l);
+}
+function tieSet(k, l) {
   tieStore[k] = l; try { localStorage.setItem('na-tiepick', JSON.stringify(tieStore)); } catch {}
   A.alerts = alerts(A.data); render();
+}
+// Pop-up de desempate. Indicações: quem fica com a última vaga (uma escolha por vaga; com mais vagas, o pop-up volta
+// até completar). Vitória: todos vencem (o padrão) ou um vencedor escolhido, que vale na cerimônia, nos envelopes,
+// na divulgação e no bolão (guardado no banco, só para o admin).
+function tiePop(k, ph, anchor) {
+  const name = CATS[k]?.n || k;
+  if (ph === 'win') {
+    const r = A.wins[k]; const among = r?.tie ? r.tied : r?.chosen; if (!among?.length) return;
+    const cur = winPick(k);
+    return openPop({ anchor, title: `Empate em ${name}`,
+      text: `${among.length === 2 ? 'Os dois' : `Os ${among.length}`} terminaram com os mesmos votos. Sem escolha, todos vencem e o envelope leva todos os nomes. Se preferir, escolha quem vence.`,
+      options: [{ label: 'Todos vencem', value: '', selected: !cur, icon: I.users }, ...among.map(v => ({ label: v, value: v, selected: norm(cur) === norm(v), icon: I.trophy }))],
+      onPick: async v => {
+        try { await saveCer(k, TIE_KEY, { title: v || null }); }
+        catch (e) { return toast(e.message || 'Não deu para guardar a escolha.', I.info); }
+        setWinPicks([...A.cer.rows.values()]); A.wins = winners(A.data, A.noms); render();
+        toast(v ? `${v} vence ${name}.` : `Empate mantido: todos vencem ${name}.`);
+      } });
+  }
+  const t = A.noms[k]?.tie; if (!t) return;
+  const first = new Map((A.noms[k].first || []).map(x => [norm(x.value), x.votes]));
+  const picks = tiePicks(k); const full = picks.length >= t.seats;
+  const left = t.seats - (full ? 0 : picks.length);
+  const pool = full ? t.among : t.among.filter(v => !picks.includes(v));
+  const sub = v => { const n = first.get(norm(v)) || 0; return `${n} ${n === 1 ? 'voto' : 'votos'} de 1º lugar`; };
+  openPop({ anchor, title: `Empate em ${name}`,
+    text: t.seats === 1 ? `${t.among.length === 2 ? 'Os dois' : `Os ${t.among.length}`} terminaram com os mesmos votos para a última vaga. Escolha quem entra nos finalistas.`
+      : full ? `Escolha de novo: são ${t.seats} vagas entre ${t.among.length} empatados.` : `${t.among.length} empatados disputam ${t.seats} vagas. Escolha ${left === 1 ? 'mais 1' : `mais ${left}`}.`,
+    options: pool.map(v => ({ label: v, value: v, sub: sub(v), selected: t.seats === 1 && picks.includes(v) })),
+    onPick: v => {
+      const l = t.seats === 1 ? [v] : full ? [v] : [...picks, v];
+      tieSet(k, l);
+      if (l.length < t.seats) return setTimeout(() => tiePop(k, 'ind', null), 340); // ainda há vaga: escolhe a próxima
+      toast(t.seats === 1 ? `${v} entra em ${name}.` : `Desempate de ${name} feito.`);
+    } });
 }
 // os finalistas de uma categoria: os da apuração e, no empate, os escolhidos pelo admin
 const finalOf = k => [...(A.noms[k]?.elected || []), ...tiePicks(k)];
@@ -1650,6 +1710,7 @@ el.addEventListener('click', async e => {
       return;
     }
     if (a.startsWith('aw') || a.startsWith('adm')) { if (await awardClick(a, b)) return; }
+    if (a.startsWith('fx')) { if (await phasesClick(a, b)) return; }
     if (a === 'signup') {
       const em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return vLogin('Digite um e-mail válido.', 'criar');
@@ -1912,9 +1973,10 @@ el.addEventListener('click', async e => {
       A.thDraft = null; await refresh(); applyTheme(A.data.settings.theme); return toast('Configurações salvas.');
     }
     if (a === 'tiepick') return tieToggle(b.dataset.k, b.dataset.v);
+    if (a === 'tiepop') return tiePop(b.dataset.k, b.dataset.ph, b);
     if (a === 'publish') {
       const open = ORDER.win.filter(k => !tieDone(k));
-      if (open.length) return toast(`Escolha quem entra no empate de ${open.map(k => CATS[k].n).join(', ')} antes de publicar.`, I.info);
+      if (open.length) return tiePop(open[0], 'ind', b); // falta desempatar: abre a escolha em vez de só avisar
       return openPop({ anchor: b, title: 'Publicar os finalistas?', text: 'Os finalistas publicados hoje serão trocados pelos da apuração atual.',
         actions: [{ label: 'Publicar', icon: I.send, cls: 'accent', run: () => publish().catch(err => toast(err.message || 'Erro.')) }, { label: 'Cancelar', icon: I.x }] });
     }
@@ -1923,6 +1985,7 @@ el.addEventListener('click', async e => {
 });
 el.addEventListener('change', async e => {
   const a = e.target.dataset.a;
+  if (e.target.dataset.fxcat) { await phasesChange(e.target); return; }
   if (e.target.dataset.aw || e.target.dataset.awf) { if (awardChange(e.target)) render(); else { const sv = el.querySelector('[data-a=awsave]'), rs = el.querySelector('[data-a=awreset]'); if (sv) sv.disabled = false; if (rs) rs.disabled = false; } return; }
   if (e.target.dataset.th) {
     const k = e.target.dataset.th; const d = { ...themeOf(A.thDraft || A.data.settings.theme) }; d[k] = k === 'luz' ? e.target.value === 'true' : e.target.value;
@@ -1994,7 +2057,7 @@ async function readSheet(file) {
 }
 
 // teste automático (só na demonstração): abre qualquer tela direto
-if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); }, shrink: shrinkStoredVideos };
+if (DEMO) window.__naTest = { A, go: t => { A.tab = t; render(); }, shrink: shrinkStoredVideos, recompute };
 async function start() {
   if (!sb) return vLogin('O site ainda não está ligado ao banco de dados. Rode o go-live da pasta do app (o passo a passo está no README) ou importe uma planilha.');
   try {

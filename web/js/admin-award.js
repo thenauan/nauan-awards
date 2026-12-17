@@ -8,7 +8,7 @@
 import { sb } from './api.js';
 import { esc } from './util.js';
 import { I, ICONS, iconSvg } from './icons.js';
-import { AUTO_T, AWARD, CATS, applyAward, defaultAward, CATALOG, VOTOS, TIPOS, GENEROS, nounsFor, Obra } from './award.js';
+import { AUTO_T, AWARD, CATS, applyAward, defaultAward, CATALOG, VOTOS, TIPOS, GENEROS, nounsFor, Obra, XPHASES } from './award.js';
 import { putMedia, mediaUrl, shrinkImage } from './media.js';
 import { trimVideo, trimText } from './trim.js';
 import { clipVideo } from './clip.js';
@@ -51,7 +51,8 @@ const sel = (path, label, val, opts, dis = false, icon = '') => isBool(opts) ? s
 const yesno = (path, label, val, dis = false, icon = '') => sel(path, label, val ? 'true' : 'false', { true: 'Sim', false: 'Não' }, dis, icon);
 const num = (path, label, val, lo, hi, dis = false) => `<label>${label}<span class="stepper"><button class="btn icon" data-a="awstep" data-p="${path}" data-d="-1" data-lo="${lo}" data-hi="${hi}" aria-label="Menos" ${dis ? 'disabled' : ''}>${I.minus || '−'}</button><b>${val}</b><button class="btn icon" data-a="awstep" data-p="${path}" data-d="1" data-lo="${lo}" data-hi="${hi}" aria-label="Mais" ${dis ? 'disabled' : ''}>${I.plus}</button></span></label>`;
 const sec = (h, body, note = '') => `<section class="panel"><div class="panel-h"><h3>${h}</h3></div>${note ? `<p class="hint">${note}</p>` : ''}${body}</section>`;
-const FASES = [['ind', 'Indicações'], ['win', 'Votação'], ['bolao', 'Bolão']];
+// as fases, na ordem em que acontecem (as novas, como uma pré-lista, entre as Indicações e a Votação)
+const FASES = () => [['ind', 'Indicações'], ...XPHASES.map(f => [f.code, f.name]), ['win', 'Votação'], ['bolao', 'Bolão']];
 
 // ---------- a aba ----------
 // part: a parte da premiação que a tela mostra (cada uma é um cartão em Configurações ou nos Ajustes da apresentação)
@@ -163,8 +164,8 @@ function markPreview(a) {
 function catCard(c, i, a) {
   const lock = used(c.k); const p = `cats.${i}`; const n = a.cats.length;
   // em que fases a categoria aparece: uma chave para cada fase (como os outros ajustes)
-  const fases = FASES.map(([f, l]) => { const on = !!c.fases?.includes(f);
-    return swRow(l, `<select class="f" data-awf="${i}:${f}" ${lock ? 'disabled' : ''}><option value="true" ${on ? 'selected' : ''}>Sim</option><option value="false" ${on ? '' : 'selected'}>Não</option></select>`, { ind: 'list', win: 'vote', bolao: 'chart' }[f]); }).join('');
+  const fases = FASES().map(([f, l]) => { const on = !!c.fases?.includes(f);
+    return swRow(l, `<select class="f" data-awf="${i}:${f}" ${lock ? 'disabled' : ''}><option value="true" ${on ? 'selected' : ''}>Sim</option><option value="false" ${on ? '' : 'selected'}>Não</option></select>`, { ind: 'list', win: 'vote', bolao: 'chart' }[f] || 'ordered'); }).join('');
   const rule = [c.fases?.includes('ind') ? `até ${c.max} indicações` : 'sem indicações', `${c.fin} finalistas`, (VOTOS[c.voto] || '').split(' (')[0]].join(' · ');
   return `<details class="aw-cat ${c.oculta ? 'oculta' : ''}" ${ctx.A.awOpen === c.k ? 'open' : ''} data-k="${esc(c.k)}"><summary><span class="rk">${i + 1}</span><span class="nm">${esc(c.n)}</span><span class="hint">${c.oculta ? 'Oculta · ' : ''}${esc(rule)}${lock ? ' · com votos' : ''}</span>
       <span class="aw-acts"><button class="btn icon tipb" data-a="awhide" data-i="${i}" aria-label="${c.oculta ? 'Exibir' : 'Ocultar'}" data-tip="${c.oculta ? 'Exibir (volta ao site e à apresentação)' : 'Ocultar (sai do site e da apresentação, sem apagar)'}">${c.oculta ? I.eyeOff : I.eye}</button><button class="btn icon" data-a="awmove" data-i="${i}" data-d="-1" aria-label="Subir" ${i ? '' : 'disabled'}>${I.up || '↑'}</button><button class="btn icon" data-a="awmove" data-i="${i}" data-d="1" aria-label="Descer" ${i < n - 1 ? '' : 'disabled'}>${I.down || '↓'}</button></span></summary>
@@ -218,7 +219,8 @@ export function awardChange(t) {
   if (t.dataset.awf) { // as fases (caixinhas)
     const [i, f] = t.dataset.awf.split(':'); const c = a.cats[+i];
     const on = t.type === 'checkbox' ? t.checked : t.value === 'true';
-    c.fases = FASES.map(x => x[0]).filter(x => (x === f ? on : c.fases.includes(x)));
+    // (uma fase que ainda não chegou do banco continua marcada)
+    c.fases = [...FASES().map(x => x[0]).filter(x => (x === f ? on : c.fases.includes(x))), ...c.fases.filter(x => !FASES().some(y => y[0] === x))];
     syncCer(a); dirty(); return true;
   }
   const path = t.dataset.aw; if (!path) return false;

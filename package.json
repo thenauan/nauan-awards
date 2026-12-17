@@ -2,12 +2,14 @@
   "name": "nauan-awards",
   "private": true,
   "type": "module",
-  "description": "Site de indicações e votação do Nauan Awards. O site (pasta web) não precisa de instalação; isto é só para o gerador do banco de filmes ler PDF.",
+  "description": "Site de indicações e votação do Nauan Awards. O site (pasta web) não precisa de instalação; isto é só para o gerador do banco de filmes ler PDF e para os testes do banco (npm run testar).",
   "scripts": {
     "dados": "node scripts/build-db.mjs",
-    "servidor": "node scripts/serve.mjs"
+    "servidor": "node scripts/serve.mjs",
+    "testar": "node scripts/testar-regras.mjs && node scripts/testar-banco.mjs"
   },
   "devDependencies": {
-    "pdfjs-dist": "4.10.38"
+    "pdfjs-dist": "4.10.38",
+    "@electric-sql/pglite": "0.6.3"
   }
 }

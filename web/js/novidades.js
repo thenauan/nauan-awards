@@ -5,8 +5,21 @@ import { esc } from './util.js';
 import { I, BRAND } from './icons.js';
 import { bg } from './ui.js';
 
-export const VERSION = '2026.12.14';
+export const VERSION = '2026.12.17';
 const NOTES = {
+  '2026.12.17': [
+    'Fases novas, como uma pré-lista entre as Indicações e a Votação: Configurações → Fases. A lista de cada categoria sai da apuração das indicações, e da apuração da pré-lista saem os finalistas',
+    'Bancadas: grupos de votantes pelo e-mail, como um júri (Configurações → Bancadas e convites). Uma pessoa pode estar em mais de uma',
+    'Quem vota: todo mundo, só algumas bancadas ou só pessoas escolhidas, em cada fase e, se quiser, em cada categoria (Configurações → Quem vota). O banco confere: quem não pode votar é recusado mesmo chamando o servidor direto',
+    'Código de convite: quem está numa bancada recebe um código e só se cadastra com ele, para ninguém votar no lugar de um jurado',
+    'Votos de quem saiu de uma bancada ficam de fora da apuração, sem ser apagados: mudando a regra, eles voltam',
+    'No site de votação, a Versão leve e o idioma ficam juntos em Opções, no menu lateral',
+    'Nos pop-ups, uma opção que abre outra lista mostra a setinha e o valor escolhido em cinza; a lista seguinte tem o botão de voltar com o nome da anterior',
+    'Desempate com um toque: num empate na última vaga das indicações, abre uma janela com os empatados para você escolher quem entra (em Finalistas, na Apuração e ao publicar)',
+    'Empate na vitória: continua valendo todos vencem, mas agora dá para escolher um vencedor só (Resultados → Apuração → Escolher um vencedor)',
+    'Movimento da marca na apresentação: além de chegar perto e se afastar, as letras podem se separar e se juntar, as duas linhas podem passar uma pela outra ou subir e descer (Configurações → Aparência)',
+    'Atualize o banco: rode de novo o supabase/instalar.sql no SQL Editor (não apaga nada e faz uma cópia de segurança antes)',
+  ],
   '2026.12.14': [
     'Vídeos: só o trecho escolhido vai para o banco, cortado no próprio painel e sem perder qualidade (um vídeo de 12 MB pode virar 2 MB)',
     'Os vídeos inteiros que já estavam no banco passam sozinhos a guardar só o trecho, e o arquivo inteiro sai do banco',

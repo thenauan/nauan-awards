@@ -7,7 +7,7 @@ import './lite.js';
 import { ready as i18nReady } from './i18n.js';
 await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { CATS, CEREMONY_ORDER } from './data.js';
-import { loadAll, nominations, winners, bolaoBoard, winnersOf } from './results.js';
+import { loadAll, nominations, winners, bolaoBoard, winnersOf, setWinPicks } from './results.js';
 import { esc, initials, norm } from './util.js';
 import { I, AWARD_A, WORDMARK, FIGURE, MARK, markStrong } from './icons.js';
 import { AWARD, applyAward, applyRememberedAward, isFem, winWord, principal, isSong } from './award.js';
@@ -409,7 +409,8 @@ addEventListener('mousemove', wake); wake();
 // Amostra do tema (o quadro de Configurações → Aparência no painel): uma categoria de exemplo, parada, sem botões.
 // O painel manda o tema a cada mudança e as setas de lá passam as telas (categoria, indicados, todos juntos, vencedor).
 const AMOSTRA = new URLSearchParams(location.search).has('amostra');
-const SAMPLE_LABELS = { cat: 'Nome da categoria', nom: 'Indicado', all: 'Todos os indicados', win: 'Vencedor' };
+const SAMPLE_LABELS = { open: 'Abertura', cat: 'Nome da categoria', nom: 'Indicado', all: 'Todos os indicados', win: 'Vencedor' };
+const CATI = 1;
 async function amostra() {
   document.body.classList.add('amostra'); ctrl.style.display = 'none';
   try { const t = new URLSearchParams(location.search).get('th'); if (t) applyTheme(JSON.parse(t), { remember: false }); } catch {}
@@ -424,8 +425,10 @@ async function amostra() {
     if (e.data?.go) { clearTimeout(demoT); return goTo(idx + e.data.go); }
     if (!e.data?.theme) return; applyTheme(e.data.theme, { remember: false });
     const k = e.data.demo; if (!k) return;
-    const back = idx; if (idx !== 0 && k !== 'troca' && k !== 'luz') return;
-    clearTimeout(demoT); idx = idx === 0 ? 1 : (idx + 1) % steps.length; show(); tell(); demoT = setTimeout(() => { idx = back; show(); tell(); }, 5200);
+    // a marca e o movimento dela: vai para a abertura (a marca sozinha) e fica lá
+    if (k === 'marca' || k === 'letras') { clearTimeout(demoT); if (idx !== 0) goTo(0); return; }
+    const back = idx; if (idx !== CATI && k !== 'troca' && k !== 'luz') return;
+    clearTimeout(demoT); idx = idx === CATI ? CATI + 1 : (idx + 1) % steps.length; show(); tell(); demoT = setTimeout(() => { idx = back; show(); tell(); }, 5200);
   });
   const rows = new Map(); const k = principal(); const list = (POOLS[k] || POOLS.filme || []).slice(0, 5);
   const items = list.map(v => itemOf(rows, k, v)); const wi = 0; const win = items[wi];
@@ -434,11 +437,13 @@ async function amostra() {
   let html = ''; let ns = 0; steps = [];
   const slide = (cls, inner) => { const s = ns++; html += `<section class="slide ${cls}" data-s="${s}">${inner}</section>`; return s; };
   const cat = CATS[k].n;
+  // a abertura (a marca sozinha) vem antes, mas a amostra começa no nome da categoria (CATI)
+  steps.push({ s: slide('open', `<div class="halo"></div><div class="centered">${splash(.3)}</div>`) });
   steps.push({ s: slide('cat', `<div class="halo"></div><div class="centered">${brand(.6, 'big')}<h1 class="cname cbig rv track sheen" style="--d:1s">${esc(cat)}</h1></div>`) });
   items.slice(0, 2).forEach(it => steps.push({ s: slide('nom', nomHtml(cat, it)) }));
   const sAll = slide('all', allHtml(cat, items, wi)); const sW = slide('win', winHtml(k, cat, win));
   steps.push({ s: sAll }, { s: sAll, reveal: true, then: sW });
-  slidesEl.innerHTML = html; watchTris(); idx = 0; show(); tell();
+  slidesEl.innerHTML = html; watchTris(); idx = CATI; show(); tell();
 }
 
 (async () => {
@@ -452,7 +457,7 @@ async function amostra() {
     applyAward(data.settings?.award); document.title = AWARD.nome + ' · Cerimônia'; // a premiação: marca, categorias e ordem
     NARRA = !!AWARD.narrar;
     const { data: list } = await sb.from('ceremony_items').select('*').then(r => r, () => ({ data: [] }));
-    const rows = rowsMap(list || []);
+    const rows = rowsMap(list || []); setWinPicks(list); // num empate na vitória, o vencedor que o admin escolheu
     // endereços das fotos e vozes (as da demonstração ficam no navegador)
     const noms = nominations(data); const refs = new Set(); const pics = new Set();
     for (const k of CEREMONY_ORDER) for (const v of [CAT_KEY, ...nomineesOf(data, noms, k)]) {

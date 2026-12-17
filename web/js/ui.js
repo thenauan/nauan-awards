@@ -184,10 +184,10 @@ export function openPop({ anchor, title, text = '', actions = [], options = null
   const stack = [{ title, text, actions, options, onPick, input, noTitle }];
   const cur = () => stack[stack.length - 1];
   const bare = c => c.options && (!c.title || c.noTitle) && stack.length < 2 && !c.text;
-  const inner = c => `${bare(c) ? '' : `<div class="pop-head${stack.length > 1 ? ' has-back' : ''}">`}${stack.length > 1 ? `<button type="button" class="btn pop-backbtn" data-popback aria-label="Voltar para ${esc(stack[stack.length - 2].title)}">${I.back}<span>Voltar</span></button>` : ''}${c.title && !c.noTitle ? `<h4>${esc(c.title)}</h4>` : ''}${stack.length > 1 ? '<span aria-hidden="true"></span>' : ''}${bare(c) ? '' : '</div>'}${c.text ? `<p>${esc(c.text)}</p>` : ''}
-    ${c.options ? `<div class="pop-list" role="listbox" aria-label="${esc(c.title)}">${c.options.map((o, i) => `<button type="button" role="option" aria-selected="${o.selected ? 'true' : 'false'}" class="pop-opt${o.selected ? ' on' : ''}" data-opt="${i}"><i class="po-ic">${o.icon || optIcon(o.value, o.label)}</i><span>${esc(o.label)}${o.sub ? `<small class="po-sub">${esc(o.sub)}</small>` : ''}</span>${o.selected ? CHECK : ''}</button>`).join('')}</div>` : ''}
+  const inner = c => `${bare(c) ? '' : `<div class="pop-head${stack.length > 1 ? ' has-back' : ''}">`}${stack.length > 1 ? `<button type="button" class="btn pop-backbtn" data-popback aria-label="Voltar para ${esc(stack[stack.length - 2].title)}">${I.back}<span>${esc(stack[stack.length - 2].title || 'Voltar')}</span></button>` : ''}${c.title && !c.noTitle ? `<h4>${esc(c.title)}</h4>` : ''}${stack.length > 1 ? '<span aria-hidden="true"></span>' : ''}${bare(c) ? '' : '</div>'}${c.text ? `<p>${esc(c.text)}</p>` : ''}
+    ${c.options ? `<div class="pop-list" role="listbox" aria-label="${esc(c.title)}">${c.options.map((o, i) => `<button type="button" role="option" aria-selected="${o.selected ? 'true' : 'false'}" class="pop-opt${o.selected ? ' on' : ''}" data-opt="${i}"><i class="po-ic">${o.icon || optIcon(o.value, o.label)}</i><span>${esc(o.label)}${o.sub ? `<small class="po-sub">${esc(o.sub)}</small>` : ''}</span>${o.next ? `${o.value_label ? `<span class="po-val">${esc(o.value_label)}</span>` : ''}<i class="po-go">${I.next}</i>` : o.selected ? CHECK : ''}</button>`).join('')}</div>` : ''}
     ${c.input ? `<input class="f pop-input" value="${esc(c.input.value || '')}" placeholder="${esc(c.input.placeholder || '')}" aria-label="${esc(c.title)}">` : ''}
-    <div class="pop-acts">${(c.actions || []).map((a, i) => `<button class="btn ${a.cls || ''}" data-pop="${i}"><span class="bl">${esc(a.label)}</span>${a.icon || ''}</button>`).join('')}</div>`;
+    <div class="pop-acts">${(c.actions || []).map((a, i) => `<button class="btn ${a.cls || ''}" data-pop="${i}"><span class="bl">${esc(a.label)}</span>${a.next ? I.next : a.icon || ''}</button>`).join('')}</div>`;
   el.innerHTML = `<div class="pop-in">${inner(cur())}</div>`; el.classList.toggle('bare', bare(cur()));
   // trocar de etapa: o pop-up continua preso ao botão de origem e muda de tamanho com mola (cresce ou encolhe um pouco),
   // enquanto o conteúdo novo entra deslizando
@@ -235,7 +235,9 @@ export function openPop({ anchor, title, text = '', actions = [], options = null
   el.addEventListener('click', e => {
     if (e.target.closest('[data-popback]')) { stack.pop(); paint('to-back'); return; }
     const c = cur();
-    const o = e.target.closest('[data-opt]'); if (o) { const v = c.options[+o.dataset.opt].value; close(() => c.onPick?.(v)); return; }
+    const o = e.target.closest('[data-opt]'); if (o) { const op = c.options[+o.dataset.opt];
+      if (op.next) { stack.push(typeof op.next === 'function' ? op.next() : op.next); paint('to-next'); return; }
+      close(() => c.onPick?.(op.value)); return; }
     const b = e.target.closest('[data-pop]'); if (!b) return; const a = c.actions[+b.dataset.pop];
     if (a.next) { stack.push(typeof a.next === 'function' ? a.next() : a.next); paint('to-next'); return; }
     const val = el.querySelector('.pop-input')?.value; close(a.run && (() => a.run(val)));

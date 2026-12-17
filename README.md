@@ -9,6 +9,7 @@
 ## 🎟️ Para os convidados
 
 - 🗳️ **Indicações:** cada um indica os filmes e as pessoas que mais curtiu, em ordem de preferência.
+- 📋 **Pré-lista (opcional):** uma fase entre as indicações e a votação, em que quem o organizador chamou escolhe os favoritos de uma lista maior.
 - ⭐ **Votação:** com os finalistas definidos, todo mundo vota em quem deve ganhar.
 - 🎲 **Bolão:** aposte em quem vai levar e dispute o pódio de quem mais acertou.
 - 🎬 **Cerimônia:** na festa, os vencedores são revelados ao vivo, categoria por categoria.
@@ -29,6 +30,7 @@ Para entrar, é só usar o seu e-mail e um PIN. Funciona no celular e no computa
 - **Painel do admin:**
   - apuração (voto preferencial ou mais citados nas indicações; mais votado ou ranking na votação), finalistas, votantes e votos;
   - configurações da premiação: nome, marca, ícone, categorias e regras de cada uma;
+  - fases novas (como uma pré-lista), bancadas de votantes com código de convite e quem vota em cada fase e categoria (todo mundo, só algumas bancadas ou só pessoas escolhidas). O banco confere a regra: quem não pode votar é recusado mesmo chamando o servidor direto;
   - aparência, datas das fases, banco de filmes e cópias de segurança.
 - **Configuração inicial:** na primeira vez que o admin entra, um passo a passo pede nome, marca, modelo de premiação e datas. Quem vota nunca vê essa tela.
 - **Apresentação ao vivo:** telas da cerimônia com fotos, vídeos e narração. A voz pode ser gerada com IA, gravada pelo microfone ou enviada pronta.
@@ -135,6 +137,8 @@ No site publicado (GitHub Pages), o painel também pode ser instalado pelo naveg
 
 ### 🧪 Testar no computador
 Dê dois cliques em **`open-site.bat`** (precisa do [Node.js](https://nodejs.org) ou do Python). Ele abre o site em `http://localhost:5501`.
+
+Para testar as regras de quem vota e os SQL do banco (num Postgres local, sem mexer no Supabase): `npm install` uma vez e depois `npm run testar`.
 
 
 

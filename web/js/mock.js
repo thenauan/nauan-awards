@@ -3,8 +3,9 @@
 // Só funciona depois de ligado (digitando "demo" no e-mail e a senha do admin). Nada aqui vai para o servidor.
 // A cena escolhida (indicações, votação ou bolão) define qual fase está aberta agora.
 import { POOLS, ORDER, poolOf, demoPool } from './data.js';
-import { maxIn, isRank, finCount } from './award.js';
+import { maxIn, isRank, finCount, isExtra } from './award.js';
 import { norm } from './util.js';
+import { canVote } from './rules.js';
 
 const DB_KEY = 'na-demo-db';
 const SEED_V = 2;
@@ -67,6 +68,14 @@ function load() {
   if (!db) { db = seed(); db.seedV = SEED_V; save(db); }
   if (!db.ceremony_items) db.ceremony_items = [];
   if (!db.backups) db.backups = [];
+  // fases novas, bancadas e quem vota (11_fases_bancadas.sql); a bancada de exemplo tem três votantes da demonstração
+  if (!db.voter_groups) {
+    Object.assign(db, { phases: [], phase_lists: [], voter_groups: [], group_members: [], vote_rules: [], invites: [] });
+    const g = { id: uid(), name: 'Júri (exemplo)', color: null, created_at: nowIso() };
+    db.voter_groups.push(g);
+    db.voters.slice(0, 3).forEach(v => db.group_members.push({ group_id: g.id, email: v.email }));
+    save(db);
+  }
   if (db.settings?.[0]?.edition === 2026) { db.settings[0].edition = 2027; save(db); } // a premiação é a de 2027
   const before = db.scene; applyScene(db); if (before !== db.scene || !before) save(db);
   return db;
@@ -87,8 +96,9 @@ const session = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY
 // ---------- regras (as mesmas do 01_schema.sql) ----------
 const err = message => ({ data: null, error: { message } });
 function phaseOpen(db, p) {
-  const s = db.settings[0]; const t = Date.now();
-  const a = Date.parse(s[p + '_start']); const b = Date.parse(s[p + '_end']);
+  const s = db.settings[0]; const t = Date.now(); const f = (db.phases || []).find(x => x.code === p);
+  if (!f && !['ind', 'win', 'bolao'].includes(p)) return false;
+  const a = Date.parse(f ? f.start_at : s[p + '_start']); const b = Date.parse(f ? f.end_at : s[p + '_end']);
   return !s.paused && !isNaN(a) && !isNaN(b) && t >= a && t <= b;
 }
 function catLimit(p, c) {
@@ -98,6 +108,11 @@ const findReg = (db, phase, email) => {
   const v = db.voters.find(x => x.email === String(email).trim().toLowerCase());
   return v ? db.registrations.find(g => g.voter_id === v.id && g.phase === phase) : null;
 };
+// quem vota (a mesma regra do banco) e as categorias da fase em que a pessoa pode votar
+const elig = db => ({ rules: db.vote_rules || [], members: db.group_members || [] });
+const myCats = (db, phase, email) => (ORDER[phase] || []).filter(k => catLimit(phase, k) && canVote(elig(db), phase, k, email));
+const codeKey = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const newCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; const b = crypto.getRandomValues(new Uint8Array(8)); return [...b].map((x, i) => (i === 4 ? '-' : '') + A[x % 32]).join(''); };
 // PIN aceito: 5 dígitos, sem ser todos iguais nem sequência (igual ao banco)
 const SEQ = ['01234', '12345', '23456', '34567', '45678', '56789', '98765', '87654', '76543', '65432', '54321', '43210'];
 export const pinOk = p => /^\d{5}$/.test(p || '') && !/^(\d)\1{4}$/.test(p) && !SEQ.includes(p);
@@ -116,23 +131,26 @@ function verify(db, phase, email, pin) {
 }
 
 const RPC = {
-  public_settings(db) { const s = db.settings[0]; return { data: { ...s, now: nowIso() } }; },
+  public_settings(db) { const s = db.settings[0]; return { data: { ...s, now: nowIso(), phases: [...(db.phases || [])].sort((a, b) => a.position - b.position) } }; },
   check_email(db, { p_phase, p_email }) {
     const r = findReg(db, p_phase, p_email);
-    if (!r) return { data: { registered: false } };
+    if (!r) return { data: { registered: false, invite: (db.invites || []).some(i => i.email === String(p_email).trim().toLowerCase()) } };
     const w = r.full_name.split(' ');
     return { data: { registered: true, name: w[0] + ' ' + w[w.length - 1][0].toUpperCase() + '.', reset: !!(r.reset_until && Date.parse(r.reset_until) > Date.now()) } };
   },
-  register_voter(db, { p_phase, p_email, p_name, p_pin }) {
+  register_voter(db, { p_phase, p_email, p_name, p_pin, p_code = null }) {
     if (!phaseOpen(db, p_phase)) return err('fase_fechada');
     const nm = String(p_name).trim().replace(/\s+/g, ' '); const em = String(p_email).trim().toLowerCase();
     if (!nm.includes(' ') || nm.length > 120) return err('nome_invalido');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return err('email_invalido');
     if (!pinOk(p_pin)) return err('pin_fraco');
+    const inv = (db.invites || []).find(i => i.email === em);
+    if (inv && codeKey(p_code) !== codeKey(inv.code)) return err('convite_invalido');
+    if (!myCats(db, p_phase, em).length) return err('sem_categorias');
     let v = db.voters.find(x => x.email === em);
     if (!v) { v = { id: uid(), email: em, created_at: nowIso() }; db.voters.push(v); }
     if (db.registrations.some(g => g.voter_id === v.id && g.phase === p_phase)) return err('ja_cadastrado');
-    db.registrations.push({ id: uid(), voter_id: v.id, phase: p_phase, full_name: nm, pin: p_pin, created_at: nowIso(), last_access: nowIso(), access_count: 1, failed: 0, locked_until: null, pin_resets: 0, reset_until: null, status: 'valid', merged_into: null });
+    db.registrations.push({ id: uid(), voter_id: v.id, phase: p_phase, full_name: nm, pin: p_pin, created_at: nowIso(), last_access: nowIso(), access_count: 1, failed: 0, locked_until: null, pin_resets: 0, reset_until: null, status: 'valid', merged_into: null, via_invite: !!inv });
     save(db); return { data: { ok: true } };
   },
   // PIN novo: com o e-mail confirmado pelo código ou com a liberação do admin (24 h)
@@ -163,15 +181,18 @@ const RPC = {
     // o nome e o sobrenome de quem entrou (vão no rodapé das imagens de compartilhar)
     const g = db.registrations.find(r => r.voter_id === v.id && r.phase === p_phase); const w = String(g?.full_name || '').trim().split(/\s+/);
     if (w[0]) out['#nome'] = w.length > 1 ? `${w[0]} ${w[w.length - 1]}` : w[0];
+    out['#cats'] = myCats(db, p_phase, db.voters.find(x => x.id === v.id)?.email);
     return { data: out };
   },
   save_category(db, { p_phase, p_email, p_pin, p_category, p_values }) {
     if (!phaseOpen(db, p_phase)) return err('fase_fechada');
     const v = verify(db, p_phase, p_email, p_pin); if (v.e) return err(v.e);
     const lim = catLimit(p_phase, p_category); if (!lim) return err('categoria_invalida');
+    if (!canVote(elig(db), p_phase, p_category, db.voters.find(x => x.id === v.id)?.email)) return err('sem_permissao_categoria');
     const vals = p_values || [];
     if (vals.length > lim) return err('itens_demais');
     if (new Set(vals.map(norm)).size !== vals.length) return err('repetido');
+    if (isExtra(p_phase) && vals.some(x => !(db.phase_lists || []).some(l => l.phase === p_phase && l.category === p_category && norm(l.value) === norm(x)))) return err('fora_da_lista');
     const mine = x => x.voter_id === v.id && x.phase === p_phase && x.category === p_category;
     const old = db.votes.filter(mine).sort((a, b) => a.position - b.position).map(x => x.value);
     db.votes = db.votes.filter(x => !mine(x));
@@ -217,13 +238,39 @@ const RPC = {
     RPC.make_backup(db, { p_reason: 'antes de publicar os finalistas' });
     db.finalists = p_rows.map(r => ({ category: r.category, value: r.value, position: +r.position })); save(db); return { data: { ok: true } };
   },
+  // fases novas: a lista de opções de cada categoria (as mesmas funções do 11_fases_bancadas.sql)
+  publish_phase_list(db, { p_phase, p_rows }) {
+    if (!session()) return err('sem_permissao');
+    if (!(db.phases || []).some(f => f.code === p_phase)) return err('fase_invalida');
+    if (!Array.isArray(p_rows) || !p_rows.length) return err('lista_vazia');
+    RPC.make_backup(db, { p_reason: 'antes de publicar a lista da fase ' + p_phase });
+    const seen = new Set();
+    db.phase_lists = [...db.phase_lists.filter(l => l.phase !== p_phase), ...p_rows.filter(r => String(r.value || '').trim() && !seen.has(r.category + '|' + r.value) && seen.add(r.category + '|' + r.value))
+      .map(r => ({ phase: p_phase, category: r.category, value: String(r.value).trim().slice(0, 200), position: +r.position }))];
+    save(db); return { data: { ok: true } };
+  },
+  // códigos de convite: cria os que faltam e devolve os destes e-mails (sem e-mails: todos)
+  invite_codes(db, { p_emails = null, p_renew = false } = {}) {
+    if (!session()) return err('sem_permissao');
+    const list = (p_emails || []).map(e => String(e).trim().toLowerCase()).filter(e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e));
+    for (const em of list) { const cur = db.invites.find(i => i.email === em); if (!cur) db.invites.push({ email: em, code: newCode() }); else if (p_renew) cur.code = newCode(); }
+    save(db);
+    return { data: db.invites.filter(i => !p_emails?.length || list.includes(i.email)).sort((a, b) => a.email.localeCompare(b.email)).map(i => ({ email: i.email, code: i.code })) };
+  },
+  drop_invite(db, { p_email }) {
+    if (!session()) return err('sem_permissao');
+    db.invites = db.invites.filter(i => i.email !== String(p_email).trim().toLowerCase()); save(db); return { data: { ok: true } };
+  },
 };
 
 const BACKUP_TABLES = ['settings', 'voters', 'registrations', 'votes', 'finalists', 'merges', 'ceremony_items'];
-function snapshot(db) { const d = { kind: 'nauan-awards-backup', version: 1, at: nowIso() }; for (const t of BACKUP_TABLES) d[t] = structuredClone(db[t] || []); return d; }
+// as tabelas do 11 (uma cópia antiga, sem elas, não mexe nas de agora)
+const NEW_TABLES = ['phases', 'phase_lists', 'voter_groups', 'group_members', 'vote_rules'];
+function snapshot(db) { const d = { kind: 'nauan-awards-backup', version: 2, at: nowIso() }; for (const t of [...BACKUP_TABLES, ...NEW_TABLES]) d[t] = structuredClone(db[t] || []); return d; }
 function applyBackup(db, d) {
   if (d?.kind !== 'nauan-awards-backup' || !Array.isArray(d.votes) || !Array.isArray(d.voters)) return err('arquivo_invalido');
   for (const t of BACKUP_TABLES) if (t !== 'settings' || d.settings?.length) db[t] = structuredClone(d[t] || []);
+  if (Array.isArray(d.phases)) for (const t of NEW_TABLES) db[t] = structuredClone(d[t] || []);
   db.vote_history.push({ id: db.vote_history.length + 1, actor: 'admin', new_value: { restaurado: d.at }, at: nowIso() });
   save(db); return { data: { ok: true } };
 }
@@ -247,7 +294,8 @@ class Query {
     const admin = !!session();
     const match = r => this.filters.every(f => f(r));
     if (this.op === 'select') {
-      if (!admin && this.table !== 'finalists') return this.one ? err('JSON object requested, multiple (or no) rows returned') : { data: [], error: null };
+      if (this.table === 'invites') return err('permission denied for table invites');
+      if (!admin && this.table !== 'finalists' && this.table !== 'phase_lists') return this.one ? err('JSON object requested, multiple (or no) rows returned') : { data: [], error: null };
       let rows = t.filter(match).map(r => { const o = { ...r }; if (this.table === 'registrations') delete o.pin; return o; });
       if (this.orderBy) rows.sort((a, b) => (a[this.orderBy] > b[this.orderBy] ? 1 : a[this.orderBy] < b[this.orderBy] ? -1 : 0));
       if (this.one) return rows.length === 1 ? { data: rows[0], error: null } : err('JSON object requested, multiple (or no) rows returned');
@@ -256,6 +304,14 @@ class Query {
     if (!admin) return err('new row violates row-level security policy');
     if (this.op === 'update') t.filter(match).forEach(r => Object.assign(r, this.val));
     if (this.op === 'delete' && ['voters', 'registrations', 'votes', 'settings', 'ceremony_items', 'backups', 'vote_history'].includes(this.table)) return err('new row violates row-level security policy');
+    if (this.op === 'delete' && this.table === 'invites') return err('permission denied for table invites');
+    // fase com votos não é apagada; a lista e as regras dela saem junto (como no banco)
+    if (this.op === 'delete' && this.table === 'phases') {
+      const gone = t.filter(match).map(f => f.code);
+      if (gone.some(c => db.votes.some(x => x.phase === c) || db.registrations.some(x => x.phase === c))) return err('fase_com_votos');
+      db.phase_lists = db.phase_lists.filter(l => !gone.includes(l.phase)); db.vote_rules = db.vote_rules.filter(r => !gone.includes(r.phase));
+    }
+    if (this.op === 'delete' && this.table === 'voter_groups') { const gone = t.filter(match).map(g => g.id); db.group_members = db.group_members.filter(m => !gone.includes(m.group_id)); }
     if (this.op === 'delete') db[this.table] = t.filter(r => !match(r));
     if (this.op === 'upsert') for (const row of this.val) { // chave: categoria + valor (apresentação ao vivo)
       const cur = t.find(r => r.category === row.category && r.value === row.value);

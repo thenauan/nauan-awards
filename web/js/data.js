@@ -7,7 +7,7 @@ import { DB_TMDB } from './data-tmdb.js';
 import { CATALOG_DEFAULT } from './catalog-default.js';
 
 // As categorias, a ordem e as regras ficam no motor da premiação (award.js), editáveis no painel.
-import { CATS, ORDER, CEREMONY_ORDER, AWARD, isPair, isPerson, principal } from './award.js';
+import { CATS, ORDER, CEREMONY_ORDER, AWARD, isPair, isPerson, principal, isExtra } from './award.js';
 import { bySort, sortKey, norm, split } from './util.js';
 export { CATS, ORDER, CEREMONY_ORDER };
 
@@ -31,6 +31,15 @@ const INTL_PRESELECTED = [];
 
 // Regras (o texto muda conforme a fase: nas indicações se indica; na votação e no bolão se vota)
 export const rulesFor = phase => {
+  // fase nova (pré-lista): escolhe-se da lista que saiu das indicações, em ordem de preferência
+  if (isExtra(phase)) return [
+    { t: 'Quem participa', d: 'Quem o organizador chamou para esta fase. Você vê só as categorias em que vota.' },
+    { t: 'Quem concorre', d: 'Só os nomes da lista de cada categoria, que saiu das indicações.' },
+    { t: 'Obrigatório', d: 'Nada: escolha nas categorias que quiser.' },
+    { t: 'A ordem importa', d: 'O 1º é o favorito; se ele não precisar do seu voto, o voto passa ao próximo.' },
+    { t: 'Editar', d: 'Até o fim da fase, com e-mail e PIN.' },
+    { t: 'Sigilo', d: `Só ${AWARD.dono || 'quem organiza'} vê, na apuração.` },
+  ];
   const ind = phase === 'ind';
   const req = ORDER[phase]?.filter(k => CATS[k].req).map(k => CATS[k].n) || [];
   const closed = ind ? ORDER.ind.filter(k => CATS[k].fechada).map(k => `${CATS[k].n.replace(/^Melhor /, '')}: só os ${listOf(k).length} pré-selecionados.`).join(' ') : '';

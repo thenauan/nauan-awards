@@ -2,7 +2,7 @@
 // Como nos outros apps (Audiobook Player e Book Studio): uma lista de cartões, um por tópico; cada cartão abre a tela
 // do tópico, com a introdução, o passo a passo, os recursos e detalhes e as perguntas frequentes.
 // IMPORTANTE: atualize este arquivo sempre que uma funcionalidade mudar.
-export const TUTORIAL_UPDATED = '13/12/2026';
+export const TUTORIAL_UPDATED = '17/12/2026';
 
 // Cada tópico: { id, t: título, ic: ícone (nome em icons.js), intro, steps: [[título, texto]],
 // feats: [[ícone, título, texto]], faq: [[pergunta, resposta]] }. Os tópicos ficam em seções (HELP_SECS).
@@ -43,6 +43,22 @@ export const HELP = [
     ],
   },
   {
+    id: 'bancadas', t: 'Fases novas, bancadas e quem vota', ic: 'users',
+    intro: 'Dá para criar fases além das três de sempre (como uma pré-lista), separar os votantes em bancadas e escolher quem vota em cada fase e categoria. Tudo fica em Configurações, na seção Votação.',
+    steps: [
+      ['Crie a fase', 'Em Fases, toque em Nova fase. Dê o nome (ex.: Pré-lista), as datas, quantos nomes entram na lista de cada categoria (ex.: 15) e quantos cada pessoa escolhe (vazio = o número de finalistas). As categorias da votação entram nela; tire as que não devem passar pela pré-lista em Categorias nesta fase.'],
+      ['Publique a lista', 'Quando as indicações terminarem, toque em Publicar a lista. Ela sai da apuração das indicações (num empate na última vaga, todos os empatados entram). Os finalistas passam a sair da apuração da pré-lista, em Resultados → Finalistas.'],
+      ['Monte as bancadas', 'Em Bancadas e convites, crie uma bancada (ex.: Júri) e cole os e-mails, um por linha. Uma pessoa pode estar em várias bancadas.'],
+      ['Escolha quem vota', 'Em Quem vota, escolha a fase no alto: Todo mundo, Só algumas bancadas ou Só pessoas escolhidas. Abra uma categoria para dar a ela uma regra própria, que vale no lugar da regra da fase. Também votam e Não votam servem para exceções.'],
+      ['Mande os códigos', 'Quem está numa bancada ou numa lista de pessoas recebe um código de convite (em Bancadas e convites, com o botão de copiar). No cadastro, o site pede o código, para ninguém votar no lugar de um jurado só sabendo o e-mail dele.'],
+    ],
+    feats: [
+      ['lock', 'O banco confere', 'Quem não pode votar numa categoria é recusado pelo banco, mesmo chamando o servidor direto. O site também mostra a cada pessoa só as categorias dela.'],
+      ['refresh', 'Mudou a regra depois?', 'Os votos de quem deixou de poder votar ficam de fora da apuração, sem ser apagados. Mudando a regra de volta, eles voltam a contar. A Visão geral avisa quantos ficaram de fora.'],
+      ['key', 'Já tinha cadastro', 'Quem se cadastrou antes de receber o convite aparece em Bancadas e convites: confira se o cadastro é mesmo da pessoa.'],
+    ],
+  },
+  {
     id: 'geral', t: 'Visão geral', ic: 'grid',
     intro: 'A primeira tela do painel resume como a premiação está: cadastros, participação, quem está na frente e o que falta preparar.',
     steps: [
@@ -75,13 +91,13 @@ export const HELP = [
     steps: [
       ['Revise os votos', 'Em Votos aparece o que foi digitado em cada categoria, agrupado. Se alguém escreveu algo que não existe (ou uma brincadeira), Invalidar tira da apuração; Validar desfaz.'],
       ['Confira a apuração', 'Abrir a aba ou apertar Atualizar busca os votos mais novos e refaz todas as contas, categoria por categoria.'],
-      ['Resolva os empates', 'Quando um empate decide a última vaga de uma categoria, o app não escolhe: em Finalistas aparece o bloco "Empate na última vaga", e você marca quem entra. Sem isso, a publicação não sai.'],
+      ['Resolva os empates', 'Quando um empate decide a última vaga de uma categoria, o app não escolhe: ao abrir Finalistas, abre sozinha uma janela com os empatados, e você toca em quem entra. Dá para trocar depois no botão Desempatar (também na Apuração e ao tocar em Publicar). Sem isso, a publicação não sai.'],
       ['Publique os finalistas', 'Aperte "Publicar finalistas". Publicar de novo troca a lista inteira.'],
     ],
     feats: [
       ['detail', 'Detalhes de Melhor Filme', 'Mostra cada rodada da eliminação, a porcentagem de cada filme, para onde foram os votos de quem saiu e o gráfico.'],
       ['list', 'Blocos por categoria', 'Na Apuração e nos Votos, cada categoria fica num bloco em destaque; na Votação, as rodadas ficam dentro do bloco, separadas por uma linha.'],
-      ['trophy', 'Empate na vitória', 'Na votação, empate vale: todos os empatados vencem. A Apuração mostra "Empate: todos vencem", o cartão do envelope leva os nomes de todos, a apresentação mostra uma tela de vencedor para cada um e, no bolão, acertar qualquer um deles conta.'],
+      ['trophy', 'Empate na vitória', 'Na votação, empate vale: sem escolha, todos os empatados vencem. O cartão do envelope leva os nomes de todos, a apresentação mostra uma tela de vencedor para cada um e, no bolão, acertar qualquer um deles conta. Para um vencedor só, toque em Escolher um vencedor na Apuração: a escolha vale na apresentação, nos envelopes, na divulgação e no bolão, e dá para voltar a Todos vencem.'],
       ['ordered', 'Empates no meio da contagem', 'Quando os últimos colocados empatam numa rodada e ainda sobram candidatos para as vagas, eles saem juntos. O app nunca sorteia nem escolhe um deles.'],
       ['lock', 'Cópia antes de publicar', 'Antes de publicar, o painel guarda uma cópia de segurança. Se algo der errado no meio, a lista de antes continua.'],
     ],
@@ -131,7 +147,7 @@ export const HELP = [
     intro: 'O tema da edição vale para o site, o painel, a apresentação ao vivo e as imagens de divulgação. O padrão é dourado, com a fonte da marca, só as cores do fundo se movendo e brilho forte.',
     steps: [
       ['Escolha as cores', 'Cores do fundo e Cor dos textos e da marca (os anéis e destaques acompanham). Ao trocar o fundo, a cor dos textos muda para a sugerida; dá para mudar depois.'],
-      ['Ajuste os efeitos', 'Fonte, efeito de luz na apresentação, brilho no fundo, troca de telas, posição da categoria e do nome, tamanho dos textos e a marca na abertura.'],
+      ['Ajuste os efeitos', 'Fonte, efeito de luz na apresentação, brilho no fundo, troca de telas, posição da categoria e do nome, tamanho dos textos, a marca na abertura e o movimento dela: chegando perto e se afastando, letras se separando e se juntando, linhas passando uma pela outra, linhas subindo e descendo, ou parada.'],
       ['Veja nas amostras', 'Em cima ficam três amostras: a apresentação (as setas passam as telas), o site num celular e uma imagem de divulgação. Elas mudam na hora.'],
       ['Salve', 'O tema só vale para todos depois de "Salvar configurações".'],
     ],
@@ -344,7 +360,7 @@ export const HELP = [
 
 // As seções da lista de cartões (como em Configurações)
 export const HELP_SECS = [
-  ['Começar', ['comecar', 'fases', 'painel']],
+  ['Começar', ['comecar', 'fases', 'bancadas', 'painel']],
   ['Votação', ['geral', 'votantes', 'resultados']],
   ['Apresentação', ['conteudo', 'videos', 'narracao', 'aovivo']],
   ['Divulgação', ['divulgacao', 'envelopes']],

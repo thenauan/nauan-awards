@@ -28,9 +28,11 @@ export const SHINES = { forte: 'Brilho forte', suave: 'Brilho suave', nenhum: 'S
 // onde ficam a categoria e o nome nas telas dos indicados e do vencedor
 export const LAYOUTS = { centro: 'Centralizado, com a marca no alto', esquerda: 'À esquerda, com o triângulo ao lado', lado: 'Centralizado, triângulo ao lado da categoria' };
 export const MARCAS = { duas: 'Em duas linhas', uma: 'Numa linha só' };
+// como a marca se mexe sozinha na tela (abertura e intervalos)
+export const LETRAS = { respira: 'Chegando perto e se afastando', separa: 'Letras se separando e se juntando', linhas: 'Linhas passando uma pela outra', ondas: 'Linhas subindo e descendo', parado: 'Parada' };
 export const SIZES = { menor: 'Um pouco menor', normal: 'Normal', maior: 'Um pouco maior' };
 export const TRS = { direto: 'De uma imagem direto para a outra', fundo: 'Passando pelo fundo' };
-export const THEME_DEFAULT = { tema: 'Dourado', cor: 'Dourado', fonte: 'Josefin Sans', fundo: 'cores', brilho: 'forte', troca: 'direto', luz: true, layout: 'centro', tam: 'normal', marca: 'duas' };
+export const THEME_DEFAULT = { tema: 'Dourado', cor: 'Dourado', fonte: 'Josefin Sans', fundo: 'cores', brilho: 'forte', troca: 'direto', luz: true, layout: 'centro', tam: 'normal', marca: 'duas', letras: 'respira' };
 
 // o tema salvo, completado com o padrão (valores desconhecidos voltam ao padrão)
 export function themeOf(raw) {
@@ -38,7 +40,7 @@ export function themeOf(raw) {
   if (!THEMES[t.tema]) t.tema = THEME_DEFAULT.tema; if (!INKS[t.cor]) t.cor = THEMES[t.tema].ink;
   if (!FONTS.includes(t.fonte)) t.fonte = THEME_DEFAULT.fonte; if (!BGS[t.fundo]) t.fundo = THEME_DEFAULT.fundo;
   if (!SHINES[t.brilho]) t.brilho = THEME_DEFAULT.brilho; if (!TRS[t.troca]) t.troca = THEME_DEFAULT.troca;
-  if (!LAYOUTS[t.layout]) t.layout = THEME_DEFAULT.layout; if (!SIZES[t.tam]) t.tam = THEME_DEFAULT.tam; if (!MARCAS[t.marca]) t.marca = THEME_DEFAULT.marca; t.luz = t.luz !== false && t.luz !== 'false';
+  if (!LAYOUTS[t.layout]) t.layout = THEME_DEFAULT.layout; if (!SIZES[t.tam]) t.tam = THEME_DEFAULT.tam; if (!MARCAS[t.marca]) t.marca = THEME_DEFAULT.marca; if (!LETRAS[t.letras]) t.letras = THEME_DEFAULT.letras; t.luz = t.luz !== false && t.luz !== 'false';
   return t;
 }
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
@@ -66,7 +68,7 @@ export function applyTheme(raw, { remember = true } = {}) {
   r.setProperty('--gold', p.gold); r.setProperty('--gold-rgb', p.goldRgb); r.setProperty('--gold-2', p.gold2); r.setProperty('--gold2-rgb', p.gold2Rgb);
   r.setProperty('--ink-t', p.ink); r.setProperty('--ink-t-rgb', p.inkRgb);
   r.setProperty('--font', `'${t.fonte}'`);
-  const d = document.documentElement.dataset; d.fundo = t.fundo; d.brilho = t.brilho; d.troca = t.troca; d.luz = t.luz ? 'sim' : 'nao'; d.layout = t.layout; d.tam = t.tam; d.marca = t.marca;
+  const d = document.documentElement.dataset; d.fundo = t.fundo; d.brilho = t.brilho; d.troca = t.troca; d.luz = t.luz ? 'sim' : 'nao'; d.layout = t.layout; d.tam = t.tam; d.marca = t.marca; d.letras = t.letras;
   ensureThemeFont(t);
   if (remember) try { localStorage.setItem('na-theme', JSON.stringify(t)); } catch {}
   return t;

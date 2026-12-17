@@ -28,7 +28,8 @@ const BASE_TEXTS = {
 //   pessoa   no 'par', a foto é da pessoa (e não da obra)
 //   genero   a palavra do vencedor: 'm' Vencedor (obras e atuações masculinas), 'f' Vencedora (atuações femininas),
 //            'n' Vencedor(a) (categorias de pessoas que podem ser de qualquer gênero, como Direção)
-//   fases    em quais fases a categoria aparece: ind (indicações), win (votação), bolao
+//   fases    em quais fases a categoria aparece: ind (indicações), win (votação), bolao e as fases novas (o código
+//            de cada uma, como uma pré-lista: veja XPHASES)
 //   max      quantos cada pessoa pode indicar                     req   obrigatória
 //   fin      quantos finalistas saem das indicações
 //   voto     como se decide o vencedor: 'simples' (mais votado), 'ranking' (ordena todos; elimina o último e passa
@@ -102,6 +103,38 @@ export function defaultAward() {
 export const AWARD = {};
 export const CATS = {};
 export const ORDER = { ind: [], win: [], bolao: [] };
+// Fases novas (pré-listas): ficam entre as Indicações e a Votação, na ordem de "position". Vêm do banco (tabela phases,
+// pelo public_settings no site e pela tabela no painel). Cada uma: { code, name, position, start_at, end_at,
+// size (quantos nomes entram na lista de cada categoria), picks (quantos cada pessoa escolhe; vazio = os finalistas) }.
+export const XPHASES = [];
+const BUILTIN = ['ind', 'win', 'bolao'];
+export const BUILTIN_NAMES = { ind: 'Indicações', win: 'Votação', bolao: 'Bolão' };
+export const isExtra = p => XPHASES.some(f => f.code === p);
+export const phaseRow = p => XPHASES.find(f => f.code === p);
+// todas as fases, na ordem em que acontecem
+export const phaseList = () => ['ind', ...XPHASES.map(f => f.code), 'win', 'bolao'];
+export const phaseName = p => BUILTIN_NAMES[p] || phaseRow(p)?.name || p;
+// início e fim de uma fase: as três de sempre ficam nas configurações; as novas, na própria fase
+export const phaseDates = (s, p) => (isExtra(p) ? [phaseRow(p).start_at || null, phaseRow(p).end_at || null] : [s?.[p + '_start'] || null, s?.[p + '_end'] || null]);
+let liveCats = [];
+const rebuildOrder = () => {
+  for (const p of Object.keys(ORDER)) if (!BUILTIN.includes(p) && !isExtra(p)) delete ORDER[p];
+  for (const p of phaseList()) { ORDER[p] ||= []; replaceArr(ORDER[p], liveCats.filter(c => c.fases.includes(p)).map(c => c.k)); }
+};
+const num0 = (v, d, lo, hi) => { const n = Math.round(+v); return v !== null && v !== '' && Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+// aplica as fases novas (as linhas do banco) em todos os módulos
+export function applyPhases(rows, { remember = true } = {}) {
+  const list = (Array.isArray(rows) ? rows : []).filter(f => f && KEY_RE.test(f.code) && !BUILTIN.includes(f.code))
+    .map(f => ({ code: f.code, name: String(f.name || f.code).trim().slice(0, 60), position: +f.position || 0, start_at: f.start_at || null, end_at: f.end_at || null,
+      size: num0(f.size, 15, 2, 60), picks: num0(f.picks, null, 1, 20), created_at: f.created_at || '' }))
+    .sort((a, b) => a.position - b.position || String(a.created_at).localeCompare(String(b.created_at)));
+  replaceArr(XPHASES, list);
+  rebuildOrder();
+  if (remember) try { localStorage.setItem('na-phases', JSON.stringify(list)); } catch {}
+  listeners.forEach(fn => { try { fn(AWARD); } catch {} });
+  return XPHASES;
+}
+export function applyRememberedPhases() { let r = []; try { r = JSON.parse(localStorage.getItem('na-phases') || '[]'); } catch {} applyPhases(r, { remember: false }); }
 export const CEREMONY_ORDER = [];
 const listeners = new Set();
 export const onAward = fn => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -110,12 +143,14 @@ const replaceArr = (arr, next) => { arr.splice(0, arr.length, ...next); };
 const KEY_RE = /^[a-z0-9_]{1,24}$/;
 // confere e completa uma categoria (valores estranhos voltam ao padrão)
 function cleanCat(c) {
-  const fases = ['ind', 'win', 'bolao'].filter(p => (c.fases || []).includes(p));
+  // as três de sempre na ordem certa, mais as fases novas (guardadas mesmo antes de as fases chegarem do banco,
+  // para o painel não apagar a marcação ao salvar a premiação)
+  const fases = [...BUILTIN.filter(p => (c.fases || []).includes(p)), ...(c.fases || []).filter(p => !BUILTIN.includes(p) && KEY_RE.test(p))];
   const num = (v, d, lo, hi) => { const n = Math.round(+v); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
   return {
     ...c, k: c.k, n: String(c.n || c.k).trim(), tipo: c.tipo === 'par' ? 'par' : 'obra', pessoa: c.tipo === 'par' && c.pessoa !== false,
     genero: ['m', 'f', 'n'].includes(c.genero) ? c.genero : c.fem ? 'f' : (c.tipo === 'par' && c.pessoa !== false ? 'n' : 'm'),
-    fases: fases.length ? fases : ['win', 'bolao'], max: num(c.max, 5, 1, 20), fin: num(c.fin, 5, 2, 20), voto: VOTOS[c.voto] ? c.voto : 'simples', req: !!c.req,
+    fases: fases.some(p => BUILTIN.includes(p)) ? fases : ['win', 'bolao', ...fases], max: num(c.max, 5, 1, 20), fin: num(c.fin, 5, 2, 20), voto: VOTOS[c.voto] ? c.voto : 'simples', req: !!c.req,
     lista: Array.isArray(c.lista) ? c.lista.map(x => String(x).trim()).filter(Boolean).slice(0, 200) : [], fechada: !!c.fechada, pre: !!c.pre,
   };
 }
@@ -146,7 +181,7 @@ export function applyAward(raw, { remember = true } = {}) {
   ['especiais', 'perfs'].forEach(f => { if (!Array.isArray(a[f])) a[f] = []; });
   replace(AWARD, a);
   replace(CATS, Object.fromEntries(live.map(c => [c.k, c])));
-  for (const p of ['ind', 'win', 'bolao']) replaceArr(ORDER[p], live.filter(c => c.fases.includes(p)).map(c => c.k));
+  liveCats = live; rebuildOrder();
   replaceArr(CEREMONY_ORDER, a.cer);
   setBrand({ forte: a.forte, fino: a.fino, icone: a.icone, iconeNoA: a.iconeNoA });
   if (remember) try { localStorage.setItem('na-award', JSON.stringify(raw || null)); } catch {}
@@ -182,6 +217,8 @@ export const isCinema = () => /^filme$/i.test(obra());
 export const isSong = k => /cancao|song|musica/.test(k) || /(canç|músic|music|song)/i.test(CATS[k]?.n || '');
 export const finCount = k => CATS[k]?.fin || 5;
 // quantos itens cada pessoa coloca na categoria, em cada fase
-export const maxIn = (k, phase) => (phase === 'ind' ? CATS[k]?.max || 5 : phase === 'win' && isRank(k) ? finCount(k) : 1);
+// (numa fase nova: o "picks" da fase ou, sem ele, o número de finalistas; nunca mais que o tamanho da lista)
+export const maxIn = (k, phase) => (phase === 'ind' ? CATS[k]?.max || 5 : phase === 'win' && isRank(k) ? finCount(k)
+  : isExtra(phase) ? Math.min(phaseRow(phase).picks || finCount(k), phaseRow(phase).size) : 1);
 // a categoria das indicações que dá os finalistas desta (ela mesma, ou a que se divide)
 export const sourceOf = k => CATS[k]?.de || k;

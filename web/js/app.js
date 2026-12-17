@@ -1,8 +1,8 @@
 // ===== Nauan Awards · site de indicações, votação e bolão =====
 import { CATS, ORDER, POOLS, rulesFor, IMAGES, META, canonical, sortNominees, searchKeys, peoplePhoto, ELIGIBILITY, describe, listOf, poolOf, titlesOf, loadCatalog } from './data.js';
-import { AWARD, applyAward, applyRememberedAward, isPair, isPerson, isRank, maxIn, finCount, principal } from './award.js';
+import { AWARD, applyAward, applyRememberedAward, isPair, isPerson, isRank, maxIn, finCount, principal, applyPhases, applyRememberedPhases, isExtra, phaseName, phaseList, phaseDates } from './award.js';
 // as obrigatórias da fase (pelas regras da premiação), para o texto da lista de categorias
-const reqText = () => { const r = order().filter(k => CATS[k]?.req).map(k => CATS[k].n); return r.length ? `Só ${r.length > 1 ? r.slice(0, -1).join(', ') + ' e ' + r.at(-1) + ' são obrigatórias' : r[0] + ' é obrigatória'}. ` : ''; };
+const reqText = () => { const r = order().filter(isReq).map(k => CATS[k].n); return r.length ? `Só ${r.length > 1 ? r.slice(0, -1).join(', ') + ' e ' + r.at(-1) + ' são obrigatórias' : r[0] + ' é obrigatória'}. ` : ''; };
 import { norm, bySort, suggest, split, tileFor, initials, esc, fmtDateTime, applyLite } from './util.js';
 import { I, AWARD_A, BRAND, CAT_LOOK } from './icons.js';
 import { ADMIN_EMAIL } from './config.js';
@@ -14,7 +14,7 @@ await i18nReady; // em inglês, o dicionário chega antes da primeira tela
 import { isLite, setLite } from './lite.js';
 import { mediaUrl } from './media.js';
 import { applyTheme, applyRememberedTheme } from './theme.js';
-applyRememberedTheme(); applyRememberedAward();
+applyRememberedTheme(); applyRememberedPhases(); applyRememberedAward();
 // amostra do tema (o quadro de Configurações → Aparência no painel): o site com o tema que o admin está escolhendo
 const AMOSTRA = new URLSearchParams(location.search).has('amostra');
 if (AMOSTRA) {
@@ -24,32 +24,39 @@ if (AMOSTRA) {
 
 const app = document.getElementById('app');
 applyLite();
-const PHASE_LABEL = { ind: 'Indicações', win: 'Votação', bolao: 'Bolão' };
 // Palavras de cada fase: nas indicações se indica; na votação se vota; no bolão se aposta
 const TERMS = {
   ind: { verb: 'indicar', Verb: 'Indicar', things: 'indicações', theThings: 'suas indicações', one: 'indicação', withOne: 'com indicação', none: 'Sem indicação', done: 'Indicações registradas!', finish: 'Finalizar indicações', review: 'Revise suas indicações', send: 'Enviar indicações', ask: 'Enviar suas indicações?', go: 'Indicar e prosseguir', my: 'Minhas indicações', start: 'Começar a indicar', enter: 'Entrar para indicar', before: 'Antes de indicar', edit: 'Editar indicações' },
   win: { verb: 'votar', Verb: 'Votar', things: 'votos', theThings: 'seus votos', one: 'voto', withOne: 'com voto', none: 'Sem voto', done: 'Votos registrados!', finish: 'Finalizar votação', review: 'Revise seus votos', send: 'Enviar votos', ask: 'Enviar seus votos?', go: 'Votar e prosseguir', my: 'Meus votos', start: 'Começar a votar', enter: 'Entrar para votar', before: 'Antes de votar', edit: 'Editar votos' },
+  // fases novas (pré-listas): escolhe-se da lista publicada, em ordem de preferência
+  lista: { verb: 'escolher', Verb: 'Escolher', things: 'escolhas', theThings: 'suas escolhas', one: 'escolha', withOne: 'com escolha', none: 'Sem escolha', done: 'Escolhas registradas!', finish: 'Finalizar escolhas', review: 'Revise suas escolhas', send: 'Enviar escolhas', ask: 'Enviar suas escolhas?', go: 'Escolher e prosseguir', my: 'Minhas escolhas', start: 'Começar a escolher', enter: 'Entrar para escolher', before: 'Antes de escolher', edit: 'Editar escolhas' },
   bolao: { verb: 'apostar', Verb: 'Apostar', things: 'apostas', theThings: 'suas apostas', one: 'aposta', withOne: 'com aposta', none: 'Sem aposta', done: 'Apostas registradas!', finish: 'Finalizar apostas', review: 'Revise suas apostas', send: 'Enviar apostas', ask: 'Enviar suas apostas?', go: 'Apostar e prosseguir', my: 'Minhas apostas', start: 'Começar a apostar', enter: 'Entrar para apostar', before: 'Antes de apostar', edit: 'Editar apostas' },
 };
-const T = () => TERMS[S.phase] || TERMS.ind;
+const T = () => TERMS[S.phase] || (isExtra(S.phase) ? TERMS.lista : TERMS.ind);
 
 const S = {
   screen: 'loading', settings: null, clockOffset: 0, phase: null, next: null,
   email: '', user: '', pin: '', pinIn: '', pinErr: '', forgot: false,
-  name: '', regErr: '', np1: '', np2: '', code: '', codeErr: '', via: '',
+  name: '', regErr: '', np1: '', np2: '', code: '', codeErr: '', via: '', invite: '', needInvite: false, cats: null, plist: {},
   rulesOk: false, cat: 0, dir: 'f', ballot: {}, saved: {}, finals: {},
   q: '', sel: -1, side: false, doneAt: null, busy: false, demoErr: '',
 };
 
 // ---------- utilidades de estado ----------
-const order = () => ORDER[S.phase];
+// as categorias da fase em que a pessoa pode votar (o banco manda a lista junto com a cédula: "#cats")
+const order = () => (ORDER[S.phase] || []).filter(k => !S.cats || S.cats.includes(k));
+// obrigatória só nas três fases de sempre (numa pré-lista, cada um escolhe o que quiser)
+const isReq = k => !!CATS[k]?.req && !isExtra(S.phase);
+// como indicar: nas indicações e nas fases novas, uma lista em ordem de preferência
+const indLike = () => S.phase === 'ind' || isExtra(S.phase);
 const keyNow = () => order()[S.cat];
 const vals = k => S.ballot[k] || [];
 const isDone = k => vals(k).length > 0;
-const maxOf = k => maxIn(k, S.phase);
+// na pré-lista, nunca mais escolhas que nomes na lista publicada
+const maxOf = k => (isExtra(S.phase) && S.plist?.[k]?.length ? Math.min(maxIn(k, S.phase), S.plist[k].length) : maxIn(k, S.phase));
 const finals = k => sortNominees(k, S.finals[k] && S.finals[k].length ? S.finals[k] : poolOf(k).slice(0, finCount(k))); // ordem alfabética: sobrenome, país ou título (sortNominees)
 const rankNow = k => isRank(k) && S.phase === 'win';
-const reqMsg = k => (S.phase === 'ind' ? `${CATS[k].n} é obrigatória: indique pelo menos 1.` : `${CATS[k].n} é obrigatória.`);
+const reqMsg = k => (indLike() ? `${CATS[k].n} é obrigatória: indique pelo menos 1.` : `${CATS[k].n} é obrigatória.`);
 const poster = t => IMAGES[t]?.poster ? `background-image:url('${esc(IMAGES[t].poster)}')` : `background:${tileFor(t)}`;
 // a capa de cada indicado: a definida no painel (a capa da votação ou, sem ela, a foto do oval); sem nenhuma, o pôster do banco
 const capa = (k, v) => S.capas?.[k + '|' + v];
@@ -65,15 +72,15 @@ const sideOpen = () => S.side || !isMobile();
 // ---------- fases ----------
 function computePhase() {
   const s = S.settings; const t = nowMs();
-  const ph = [['ind', s.ind_start, s.ind_end], ['win', s.win_start, s.win_end], ['bolao', s.bolao_start, s.bolao_end]]
+  const ph = phaseList().map(p => [p, ...phaseDates(s, p)])
     .filter(p => p[1] && p[2]).map(p => [p[0], Date.parse(p[1]), Date.parse(p[2])]);
   const open = !s.paused && ph.find(p => t >= p[1] && t <= p[2]);
   S.phase = open ? open[0] : null;
   S.phaseEnd = open ? open[2] : null;
   S.next = ph.filter(p => p[1] > t).sort((a, b) => a[1] - b[1])[0] || null;
   // entre fases: a última que já encerrou e a seguinte na ordem (mesmo que ainda não tenha data)
-  const SEQ = ['ind', 'win', 'bolao'];
-  const done = [['ind', s.ind_end], ['win', s.win_end], ['bolao', s.bolao_end]].filter(p => p[1] && Date.parse(p[1]) < t).map(p => p[0]);
+  const SEQ = phaseList();
+  const done = SEQ.map(p => [p, phaseDates(s, p)[1]]).filter(p => p[1] && Date.parse(p[1]) < t).map(p => p[0]);
   S.prev = open ? null : done.sort((a, b) => SEQ.indexOf(b) - SEQ.indexOf(a))[0] || null;
   S.upNext = open ? null : S.prev ? SEQ[SEQ.indexOf(S.prev) + 1] || null : (S.next?.[0] || 'ind');
 }
@@ -83,7 +90,7 @@ function draftSave() { try { localStorage.setItem('na-draft', JSON.stringify({ p
 // Sair: apaga o rascunho deste navegador e esquece o login
 function forget() {
   try { localStorage.removeItem('na-draft'); } catch {}
-  Object.assign(S, { email: '', user: '', pin: '', pinIn: '', pinErr: '', ballot: {}, saved: {}, q: '', name: '', np1: '', np2: '', code: '', codeErr: '', via: '', rulesOk: false, cat: 0, side: false });
+  Object.assign(S, { email: '', user: '', pin: '', pinIn: '', pinErr: '', ballot: {}, saved: {}, q: '', name: '', np1: '', np2: '', code: '', codeErr: '', via: '', invite: '', needInvite: false, cats: null, rulesOk: false, cat: 0, side: false });
 }
 async function persist(k) {
   if (!k || !S.pin) return;
@@ -110,7 +117,7 @@ async function goCat(i, force) {
 }
 async function next() {
   const k = keyNow();
-  if (CATS[k].req && !isDone(k)) return toast(reqMsg(k));
+  if (isReq(k) && !isDone(k)) return toast(reqMsg(k));
   if (S.cat >= order().length - 1) { await persist(k); return go('review'); }
   goCat(S.cat + 1);
 }
@@ -218,7 +225,7 @@ addEventListener('popstate', () => {
     const go = Math.abs(dx) > innerWidth * 0.28 || (Math.abs(dx) > 50 && Math.abs(dx) / dt > 0.45);
     if (!go) return release(true);
     const k = keyNow();
-    if (dx < 0 && CATS[k].req && !isDone(k)) { release(true); return next(); } // obrigatória sem voto: volta ao lugar e avisa
+    if (dx < 0 && isReq(k) && !isDone(k)) { release(true); return next(); } // obrigatória sem voto: volta ao lugar e avisa
     st = null; on = false; page = null;
     if (dx < 0) next(); else back('b');
   }, { passive: true });
@@ -236,13 +243,13 @@ async function submitEmail() {
     S.email = em;
     if (r.registered && r.reset) go('newpin', { user: r.name, via: 'admin', np1: '', np2: '', regErr: '' });
     else if (r.registered) go('pin', { user: r.name, pinIn: '', pinErr: '', forgot: false });
-    else go('register', { regErr: '', name: '', np1: '', np2: '' });
+    else go('register', { regErr: '', name: '', np1: '', np2: '', invite: '', needInvite: !!r.invite });
   } catch (e) { toast(e.message); }
 }
 async function submitPin() {
   try {
     const b = await api.getBallot(S.phase, S.email, S.pinIn);
-    S.pin = S.pinIn; S.ballot = b || {}; S.saved = Object.fromEntries(Object.entries(S.ballot).map(([k, v]) => [k, JSON.stringify(v)]));
+    S.pin = S.pinIn; takeBallot(b); S.saved = Object.fromEntries(Object.entries(S.ballot).map(([k, v]) => [k, JSON.stringify(v)]));
     go('rules', { rulesOk: false });
   } catch (e) {
     S.pinErr = e.message; render();
@@ -266,11 +273,19 @@ function pinError(m) {
   document.querySelector(`.pinwrap[data-for=${S.pinBad}]`)?.classList.add('shake');
 }
 // entra com o PIN (depois do cadastro ou do PIN novo)
+// a cédula do banco: as escolhas, mais o nome ("#nome", para o rodapé das imagens de compartilhar) e as categorias
+// em que a pessoa pode votar ("#cats"; num banco sem o 11_fases_bancadas.sql não vem, e valem todas)
+function takeBallot(b) {
+  const out = { ...(b || {}) };
+  S.fullName = out['#nome'] || '';
+  S.cats = Array.isArray(out['#cats']) ? out['#cats'] : null;
+  Object.keys(out).filter(k => k.startsWith('#')).forEach(k => delete out[k]);
+  S.ballot = out;
+}
 async function enterWith(pin) {
   S.pinIn = pin; S.pin = pin; S.ballot = {};
-  try { S.ballot = await api.getBallot(S.phase, S.email, pin) || {}; } catch {}
-  // o nome e o sobrenome vêm junto (para o rodapé das imagens de compartilhar)
-  if (S.ballot['#nome']) { S.fullName = S.ballot['#nome']; delete S.ballot['#nome']; } else if (S.name) { const w = S.name.trim().split(/\s+/); S.fullName = w.length > 1 ? `${w[0]} ${w[w.length - 1]}` : w[0]; }
+  try { takeBallot(await api.getBallot(S.phase, S.email, pin)); } catch {}
+  if (!S.fullName && S.name) { const w = S.name.trim().split(/\s+/); S.fullName = w.length > 1 ? `${w[0]} ${w[w.length - 1]}` : w[0]; }
   S.saved = Object.fromEntries(Object.entries(S.ballot).map(([k, v]) => [k, JSON.stringify(v)]));
   S.np1 = S.np2 = '';
   go('rules', { rulesOk: false });
@@ -280,7 +295,8 @@ async function submitName() {
   if (w.length < 2) { S.regErr = 'Digite nome e sobrenome.'; return render(); }
   const m = pinMsg(); if (m) return pinError(m);
   try {
-    await api.register(S.phase, S.email, n, S.np1);
+    if (S.needInvite && !S.invite.trim()) { S.regErr = 'Digite o código de convite que o organizador mandou.'; return render(); }
+    await api.register(S.phase, S.email, n, S.np1, S.needInvite ? S.invite : null);
     S.user = w[0] + ' ' + w[w.length - 1][0].toUpperCase() + '.';
     toast('Cadastro criado.'); await enterWith(S.np1);
   } catch (e) { if (e.code === 'pin_fraco') return pinError(e.message); S.regErr = e.message; render(); }
@@ -343,7 +359,7 @@ function rankAdd(v) { const k = keyNow(); const l = vals(k); if (!l.includes(v) 
 
 // Enviar: confirmação que nasce do botão (computador) ou cartão na base (celular)
 function confirmSubmit(btn) {
-  const miss = order().find(k => CATS[k].req && !isDone(k)); if (miss) return toast(`Falta ${CATS[miss].n}, que é obrigatória.`);
+  const miss = order().find(k => isReq(k) && !isDone(k)); if (miss) return toast(`Falta ${CATS[miss].n}, que é obrigatória.`);
   const n = order().filter(isDone).length;
   openPop({
     anchor: btn, title: T().ask,
@@ -361,8 +377,8 @@ async function share(btn) {
   const done = order().filter(isDone);
   // a imagem e o texto saem no idioma da tela (os nomes dos indicados ficam como são)
   const lines = done.map(k => `${t(CATS[k].n)}: ${vals(k).map(v => split(v).main).join(', ')}`);
-  const text = t(`${T().my} no ${AWARD.nome} (${PHASE_LABEL[S.phase]}):`) + '\n' + lines.join('\n');
-  const items = S.phase === 'ind'
+  const text = t(`${T().my} no ${AWARD.nome} (${phaseName(S.phase)}):`) + '\n' + lines.join('\n');
+  const items = indLike()
     ? done.map(k => ({ cat: t(CATS[k].n), values: vals(k).map(v => split(v).main) }))
     : done.map(k => {
       const one = v => { const p = split(v); return { title: p.main, photo: sharePhoto(k, v), initials: initials(p.main) }; };
@@ -370,7 +386,7 @@ async function share(btn) {
       return { k, cat: t(CATS[k].n), ...one(vals(k)[0]), rank: rankNow(k) ? vals(k).slice(0, 10).map(one) : null };
     });
   if (btn) btn.classList.add('off');
-  const r = await shareImage({ mode: S.phase === 'ind' ? 'text' : 'photos', edition: [S.fullName, S.settings?.edition].filter(Boolean).join(' · '), subtitle: t(T().my), items, fallbackText: text, theme: S.settings?.theme });
+  const r = await shareImage({ mode: indLike() ? 'text' : 'photos', edition: [S.fullName, S.settings?.edition].filter(Boolean).join(' · '), subtitle: t(T().my), items, fallbackText: text, theme: S.settings?.theme });
   if (btn) btn.classList.remove('off');
   if (r === 'downloaded') toast('Imagem salva. É só postar!');
   else if (r === 'text' && !navigator.share) toast('Copiado para compartilhar.');
@@ -434,9 +450,10 @@ function vWelcome() {
   const diff = Math.max(0, (target || 0) - nowMs()); const p = n => String(n).padStart(2, '0');
   const cd = target ? [[p(Math.floor(diff / 864e5)), 'dias'], [p(Math.floor(diff / 36e5) % 24), 'horas'], [p(Math.floor(diff / 6e4) % 60), 'min'], [p(Math.floor(diff / 1e3) % 60), 'seg']] : null;
   // fora de fase: diz o que encerrou e o que vem (a contagem aparece se a próxima já tiver data de início)
-  const ENDED = { ind: 'Indicações encerradas', win: 'Votação encerrada', bolao: 'Bolão encerrado' };
-  const SOON = { ind: 'As indicações abrem em breve', win: 'A votação abre em breve', bolao: 'O bolão abre em breve' };
-  const OPEN = { ind: 'Indicações abertas', win: 'Votação aberta', bolao: 'Bolão aberto' };
+  // (as fases novas usam o nome que o admin deu)
+  const ENDED = new Proxy({ ind: 'Indicações encerradas', win: 'Votação encerrada', bolao: 'Bolão encerrado' }, { get: (o, p) => o[p] || `${phaseName(p)}: encerrada` });
+  const SOON = new Proxy({ ind: 'As indicações abrem em breve', win: 'A votação abre em breve', bolao: 'O bolão abre em breve' }, { get: (o, p) => o[p] || `${phaseName(p)} abre em breve` });
+  const OPEN = new Proxy({ ind: 'Indicações abertas', win: 'Votação aberta', bolao: 'Bolão aberto' }, { get: (o, p) => o[p] || `${phaseName(p)}: aberta` });
   const chipTxt = s.paused ? 'Pausado' : S.phase ? OPEN[S.phase] : S.prev ? (S.upNext ? `${ENDED[S.prev]} · ${SOON[S.upNext].replace(/^(As|A|O) /, m => m.toLowerCase())}` : `${ENDED[S.prev]} · agora é esperar a cerimônia`) : SOON[S.upNext || 'ind'];
   const label = S.phase ? 'Esta fase encerra em' : (S.next && S.next[0] === (S.upNext || S.next[0]) ? 'Abre em' : '');
   // A estatueta grande já está acima do nome: a marca vai sem a estatueta pequena
@@ -501,6 +518,8 @@ function vRegister() {
     body: `${BRAND}<h1 class="title">Criar cadastro</h1>
     <p class="p">Primeira vez nesta fase? Digite seu nome e escolha um PIN.</p>
     <input class="field" data-bind="name" type="text" autocomplete="name" enterkeyhint="next" placeholder="Nome e sobrenome" value="${esc(S.name)}" aria-label="Nome e sobrenome">
+    ${S.needInvite ? `<p class="lbl">Código de convite</p><input class="field" data-bind="invite" type="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Ex.: ABCD-2345" value="${esc(S.invite)}" aria-label="Código de convite" style="text-align:center;letter-spacing:.15em">
+    <p class="hint">Você está numa bancada: o organizador mandou este código para você.</p>` : ''}
     <p class="lbl">Escolha seu PIN</p>${pinField('np1', 'Escolha seu PIN')}
     <p class="lbl">Repita o PIN</p>${pinField('np2', 'Repita o PIN', S.pinBad === 'np2')}
     ${S.regErr ? `<p class="err in" role="alert">${esc(friendlyError(S.regErr))}</p>` : ''}
@@ -527,6 +546,9 @@ function vCode() {
     ${S.codeErr ? `<p class="err">${esc(friendlyError(S.codeErr))}</p>` : ''}` });
 }
 function vRules() {
+  // ninguém liberou nenhuma categoria desta fase para a pessoa (o organizador mudou quem vota depois do cadastro)
+  if (!order().length) return solo({ title: phaseName(S.phase), primary: { act: 'home', label: 'Sair', icon: I.logout },
+    body: `${BRAND}<h1 class="title">Nada para ${T().verb} agora</h1><p class="p">Nesta fase, as categorias são de outras bancadas. Se acha que é engano, fale com ${esc(AWARD.dono || 'quem organiza')}.</p>` });
   return solo({ title: T().before, primary: { act: 'rulesgo', label: T().start, icon: I.next, off: !S.rulesOk }, wide: 'style="max-width:1000px;gap:24px"',
     body: `${BRAND}<h1 class="title">${T().before}</h1>
     <div class="rules">${rulesFor(S.phase).map((r, i) => `<div class="rule"><div class="rh"><span class="rn">${i + 1}</span><b>${esc(r.t)}</b></div><p class="p">${esc(r.d)}</p></div>`).join('')}</div>
@@ -541,9 +563,10 @@ function vDone() {
 }
 function catStatus(k) {
   const n = vals(k).length;
-  if (S.phase === 'ind') return n ? `${n} de ${maxOf(k)} indicados` : (CATS[k].req ? 'Obrigatória' : 'Sem indicações');
-  if (rankNow(k)) return n ? `Ranking com ${n}` : (CATS[k].req ? 'Obrigatória' : T().none);
-  return n ? split(vals(k)[0]).main : (CATS[k].req ? 'Obrigatória' : T().none);
+  if (isExtra(S.phase)) return n ? `${n} de ${maxOf(k)} escolhidos` : T().none;
+  if (S.phase === 'ind') return n ? `${n} de ${maxOf(k)} indicados` : (isReq(k) ? 'Obrigatória' : 'Sem indicações');
+  if (rankNow(k)) return n ? `Ranking com ${n}` : (isReq(k) ? 'Obrigatória' : T().none);
+  return n ? split(vals(k)[0]).main : (isReq(k) ? 'Obrigatória' : T().none);
 }
 
 // ----- telas com menu lateral (categorias, votação e revisão) -----
@@ -562,8 +585,7 @@ function sideHtml() {
       </div>
       <div class="side-list" data-scroll-fade>${subs}</div>
       <div class="side-foot"><button class="sitem ${S.screen === 'review' ? 'cur' : ''}" data-act="review">${I.send}<span class="sl">${T().finish}</span></button>
-        <button class="sitem" data-act="lite" role="switch" aria-checked="${isLite()}">${I.sparkles}<span class="sl">Versão leve</span><span class="swt ${isLite() ? 'on' : ''}" aria-hidden="true"><span class="swt-tr"><i></i></span></span></button>
-        <button class="sitem" data-act="lang" translate="no">${I.globe}<span class="sl">${LANG === 'en' ? 'Português' : 'English'}</span></button></div>
+        <button class="sitem" data-act="opts" aria-haspopup="dialog">${I.settings}<span class="sl">Opções</span></button></div>
     </div></div>
   </nav>`;
 }
@@ -592,9 +614,9 @@ function shell({ title, prog, bar, action, body }) {
 
 function vCats() {
   const done = order().filter(isDone).length;
-  const cards = order().map((k, i) => gcard(look(k), CATS[k].n, catStatus(k), `data-act="cat" data-i="${i}"`, isDone(k) ? 'done' : (CATS[k].req ? 'req' : ''))).join('');
+  const cards = order().map((k, i) => gcard(look(k), CATS[k].n, catStatus(k), `data-act="cat" data-i="${i}"`, isDone(k) ? 'done' : (isReq(k) ? 'req' : ''))).join('');
   return shell({
-    title: 'Categorias', prog: `${PHASE_LABEL[S.phase]} · ${done} de ${order().length} ${T().withOne}`,
+    title: 'Categorias', prog: `${phaseName(S.phase)} · ${done} de ${order().length} ${T().withOne}`,
     action: { label: 'Revisar e enviar', icon: I.list, act: 'review' },
     body: `<div class="phead"><h1 class="title">Categorias</h1><p class="sub">${reqText()}Escolha uma categoria para ${T().verb}.</p></div>
       <div class="wrap cgrid">${cards}</div>`,
@@ -628,15 +650,17 @@ function pickHtml(k) {
       ? `<span class="rt">${esc(t)}${describe(k, t) ? `<small>${esc(describe(k, t))}</small>` : ''}</span>${slotActs(t, i, 'rm')}`
       : `<span class="rph">${active ? (i === 0 ? 'Seu favorito' : 'Escolha') : ''}</span>`}</div>`;
   }
-  const opts = (listOf(k) || []).map(v => { const at = list.findIndex(x => norm(x) === norm(v)); const d = describe(k, v);
+  const opts = pickOpts(k).map(v => { const at = list.findIndex(x => norm(x) === norm(v)); const d = describe(k, v);
     return at >= 0
       ? `<div class="pchip placed"><span class="pn">${at + 1}º</span><span class="pt"><b>${esc(v)}</b><small>na sua lista</small></span></div>`
       : `<button class="pchip ${list.length >= max ? 'off' : ''}" data-act="pchip" data-v="${esc(v)}" aria-label="Colocar ${esc(v)} em ${list.length + 1}º lugar"><span class="pt"><b>${esc(v)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></button>`; }).join('');
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:16px"><div class="grid10">${slots}</div>
-    <div class="label">${(listOf(k) || []).length} pré-selecionados</div><div class="plist">${opts}</div></div>`;
+    <div class="label">${pickOpts(k).length} ${isExtra(S.phase) ? 'na lista' : 'pré-selecionados'}</div><div class="plist">${opts}</div></div>`;
 }
 // Categoria em que se escolhe numa pré-lista (em vez de digitar)
-const isPick = k => S.phase === 'ind' && CATS[k].fechada && !!listOf(k)?.length;
+// (numa fase nova, sempre: as opções são a lista que o admin publicou)
+const isPick = k => isExtra(S.phase) || (S.phase === 'ind' && CATS[k].fechada && !!listOf(k)?.length);
+const pickOpts = k => (isExtra(S.phase) ? S.plist[k] || [] : listOf(k) || []);
 function pickToggle(k, v) {
   const l = vals(k).slice(); const at = l.findIndex(x => norm(x) === norm(v));
   if (at >= 0) return; if (l.length < maxOf(k)) l.push(v); else return toast(`Você já escolheu ${maxOf(k)}. Tire um da lista para trocar.`);
@@ -698,18 +722,19 @@ function rankHtml(k) {
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:16px"><div class="grid10">${slots}</div><div class="grid10 films">${films}</div></div>`;
 }
 function vVote() {
-  const k = keyNow(); const c = CATS[k]; const isInd = S.phase === 'ind'; const max = maxOf(k);
+  const k = keyNow(); const c = CATS[k]; const isInd = indLike(); const max = maxOf(k); const req = isReq(k);
   const has = isDone(k); const last = S.cat === order().length - 1;
-  const label = last ? 'Revisar' : (has || c.req ? (isMobile() ? 'Prosseguir' : T().go) : 'Pular');
-  const icon = last ? I.list : (has || c.req ? I.next : I.skip);
-  const cls = has || last ? 'accent' : (c.req ? 'accent off' : '');
+  const label = last ? 'Revisar' : (has || req ? (isMobile() ? 'Prosseguir' : T().go) : 'Pular');
+  const icon = last ? I.list : (has || req ? I.next : I.skip);
+  const cls = has || last ? 'accent' : (req ? 'accent off' : '');
   const tap = isMobile() ? 'Toque' : 'Clique';
-  const how = isInd ? (isPick(k) ? `Escolha até ${max} dos pré-selecionados, em ordem de preferência: o 1º é o seu favorito. Não precisa escolher ${max}.`
-      : `Indique de 1 a ${max}, em ordem de preferência: o 1º é o seu favorito.${c.req ? ' Pelo menos 1 é obrigatório.' : ' Categoria opcional.'}`)
+  const how = isExtra(S.phase) ? (pickOpts(k).length ? `Escolha até ${max} da lista, em ordem de preferência: o 1º é o seu favorito. Não precisa escolher ${max}.` : 'A lista desta categoria ainda não foi publicada. Volte mais tarde.')
+    : isInd ? (isPick(k) ? `Escolha até ${max} dos pré-selecionados, em ordem de preferência: o 1º é o seu favorito. Não precisa escolher ${max}.`
+      : `Indique de 1 a ${max}, em ordem de preferência: o 1º é o seu favorito.${req ? ' Pelo menos 1 é obrigatório.' : ' Categoria opcional.'}`)
     : (rankNow(k) ? `${tap} nos indicados na ordem da sua preferência. Só o 1º lugar é obrigatório.`
       : `Escolha seu favorito entre os indicados. ${tap} de novo para desmarcar.`);
   const bolao = S.phase === 'bolao';
-  const info = [['O que avaliar', c.av, ''], [isInd ? 'Como indicar' : 'Como votar', how, '']];
+  const info = [['O que avaliar', c.av, ''], [isExtra(S.phase) ? 'Como escolher' : isInd ? 'Como indicar' : 'Como votar', how, '']];
   if (isInd && !isPick(k)) info.push(['Como digitar', c.f, 'ex.: ' + c.ex]);
   if (isInd && (!isPick(k) || c.el)) info.push(['Elegíveis', isPick(k) ? c.el : `${c.eleg === 'br' ? ELIGIBILITY.br : c.eleg || AWARD.elegCurto || ELIGIBILITY.short}${c.el ? ' ' + c.el : ''}`, '']);
   let content;
@@ -718,7 +743,7 @@ function vVote() {
   else if (rankNow(k)) content = rankHtml(k);
   else content = choicesHtml(k);
   return shell({
-    title: c.n, prog: `${PHASE_LABEL[S.phase]} · ${S.cat + 1} de ${order().length}`, bar: Math.round((S.cat + 1) / order().length * 100),
+    title: c.n, prog: `${phaseName(S.phase)} · ${S.cat + 1} de ${order().length}`, bar: Math.round((S.cat + 1) / order().length * 100),
     action: { label, icon, cls, act: 'next' },
     body: `<div class="phead"><h1 class="title">${esc(c.n)}</h1><p class="sub">${bolao ? 'Escolha quem você acha que vai ganhar.' : esc(c.d)}</p></div>
       ${infoHtml}
@@ -727,7 +752,7 @@ function vVote() {
 }
 // Foto do voto (na votação e no bolão): a da pessoa nas categorias de atuação/direção; a do filme nas outras
 function votePhoto(k) {
-  if (S.phase === 'ind' || !isDone(k)) return '';
+  if (indLike() || !isDone(k)) return '';
   const v = vals(k)[0]; const p = split(v);
   if (isPerson(k)) return peoplePhoto(p.main) || IMAGES[p.sub]?.backdrop || '';
   const film = isPair(k) ? p.sub : v;
@@ -737,11 +762,11 @@ function vReview() {
   // cada cartão mostra todos os escolhidos, um por linha (10 em duas colunas); a letra se ajusta ao cartão
   const cards = order().map((k, i) => { const d = isDone(k); const vs = vals(k);
     const list = vs.length > 1 ? `<ol class="rvlist ${vs.length > 5 ? 'two' : ''}">${vs.map((v, j) => `<li><span class="rn">${j + 1}</span><span class="rt">${esc(split(v).main)}</span></li>`).join('')}</ol>` : '';
-    const html = gcard(look(k), CATS[k].n, d ? (list ? '' : split(vs[0]).main) : (CATS[k].req ? `Obrigatória: ainda ${T().none.toLowerCase()}` : T().none), `data-act="cat" data-i="${i}"`, 'wide rvcard ' + (list ? 'many ' : '') + (d ? 'done' : (CATS[k].req ? 'req' : 'empty')), list ? '' : votePhoto(k));
+    const html = gcard(look(k), CATS[k].n, d ? (list ? '' : split(vs[0]).main) : (isReq(k) ? `Obrigatória: ainda ${T().none.toLowerCase()}` : T().none), `data-act="cat" data-i="${i}"`, 'wide rvcard ' + (list ? 'many ' : '') + (d ? 'done' : (isReq(k) ? 'req' : 'empty')), list ? '' : votePhoto(k));
     return list ? html.replace('</span></button>', `${list}</span></button>`) : html; }).join('');
   return shell({
-    title: T().review, prog: `${PHASE_LABEL[S.phase]} · ${order().filter(isDone).length} de ${order().length} ${T().withOne}`,
-    action: { label: T().send, icon: I.send, cls: 'accent' + (order().every(k => !CATS[k].req || isDone(k)) ? '' : ' off'), act: 'submit' },
+    title: T().review, prog: `${phaseName(S.phase)} · ${order().filter(isDone).length} de ${order().length} ${T().withOne}`,
+    action: { label: T().send, icon: I.send, cls: 'accent' + (order().every(k => !isReq(k) || isDone(k)) ? '' : ' off'), act: 'submit' },
     body: `<div class="phead"><h1 class="title">${T().review}</h1><p class="sub">Escolha uma categoria para mudar.</p></div>
       <div class="wrap rv">${cards}</div>`,
   });
@@ -823,6 +848,17 @@ app.addEventListener('click', async e => {
     case 'next': next(); break;
     case 'side': setSide(!S.side); break;
     case 'lang': setLang(LANG === 'en' ? 'pt' : 'en'); break;
+    // o idioma e a versão leve ficam juntos em Opções (o menu lateral fica só com a votação)
+    case 'opts': {
+      // cada ajuste abre a sua lista (a setinha e o valor de agora em cinza, como nos outros apps)
+      const lite = on => { if (on !== isLite()) { setLite(on); toast(on ? 'Versão leve ligada neste aparelho: sem desfoque, brilhos e luzes animadas.' : 'Versão leve desligada.'); render(); } };
+      const pick = v => (v === 'pt' || v === 'en' ? (v !== LANG && setLang(v)) : lite(v === 'on'));
+      openPop({ anchor: b, title: 'Opções', onPick: pick, options: [
+        { label: 'Versão leve', value: 'lite', icon: I.sparkles, value_label: isLite() ? 'Ligada' : 'Desligada', next: { title: 'Versão leve', onPick: pick, options: [
+          { label: 'Ligada', value: 'on', icon: I.sparkles, selected: isLite(), sub: 'Sem desfoque, brilhos e luzes animadas' }, { label: 'Desligada', value: 'off', icon: I.sparkles, selected: !isLite() }] } },
+        { label: 'Idioma', value: 'lang', icon: I.globe, value_label: LANG === 'en' ? 'English' : 'Português', next: { title: 'Idioma', onPick: pick, options: [
+          { label: 'Português', value: 'pt', icon: I.globe, selected: LANG !== 'en' }, { label: 'English', value: 'en', icon: I.globe, selected: LANG === 'en' }] } }] });
+      break; }
     case 'lite': setLite(!isLite()); toast(isLite() ? 'Versão leve ligada neste aparelho: sem desfoque, brilhos e luzes animadas.' : 'Versão leve desligada.'); render(); break;
     case 'focus': document.querySelector('.sinput')?.focus(); break;
     case 'sug': addNom(k, v); break;
@@ -850,6 +886,7 @@ app.addEventListener('input', e => {
   const t = e.target; const b = t.dataset.bind; if (!b) return;
   if (b === 'email') S.email = t.value;
   if (b === 'name') S.name = t.value;
+  if (b === 'invite') S.invite = t.value;
   if (b in PINV) {
     t.value = t.value.replace(/\D/g, '').slice(0, 5); const v = t.value;
     if (b === 'pin') { S.pinIn = v; S.pinErr = ''; } else { S[b] = v; if (S.regErr) { S.regErr = ''; S.pinBad = ''; app.querySelector('.err[role=alert]')?.remove(); } }
@@ -864,7 +901,7 @@ app.addEventListener('keydown', e => {
   const b = e.target.dataset?.bind; if (!b) return;
   if (e.key === 'Enter') {
     e.preventDefault();
-    if (b === 'email') submitEmail(); else if (b === 'pin') submitPin(); else if (b === 'code') submitCode(); else if (b === 'np1' || b === 'np2' || b === 'name') (S.screen === 'newpin' ? submitNewPin() : submitName()); else if (b === 'demopw' || b === 'demoemail') submitDemo();
+    if (b === 'email') submitEmail(); else if (b === 'pin') submitPin(); else if (b === 'code') submitCode(); else if (b === 'np1' || b === 'np2' || b === 'name' || b === 'invite') (S.screen === 'newpin' ? submitNewPin() : submitName()); else if (b === 'demopw' || b === 'demoemail') submitDemo();
     else if (b === 'q') { const k = keyNow(); const sg = suggest(poolOf(k), S.q, vals(k), x => searchKeys(k, x)); if (S.sel >= 0 && sg.list.length) addNom(k, sg.list[Math.min(S.sel, sg.list.length - 1)].x); else commitTyped(k); }
   } else if (b === 'q' && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
     e.preventDefault(); S.sel = Math.max(0, S.sel + (e.key === 'ArrowDown' ? 1 : -1)); updateSugs();
@@ -898,12 +935,14 @@ setInterval(() => {
   try {
     S.settings = await api.getSettings();
     if (!AMOSTRA) applyTheme(S.settings?.theme); // o tema da edição (cores, cor dos textos e fonte)
+    applyPhases(S.settings?.phases); // as fases novas (pré-listas), antes da premiação: as categorias dizem em quais estão
     applyAward(S.settings?.award); document.title = AWARD.nome; // a premiação: nome, marca, categorias e regras
     loadCatalog(S.settings?.award); // o banco de filmes e pessoas enviado pelo admin (sem ele, o padrão)
     await loadCovers(S.settings?.award?.capas); // as capas dos indicados escolhidas no painel
     S.clockOffset = Date.parse(S.settings.now) - Date.now(); // relógio do servidor
     computePhase();
     S.finals = await api.getFinalists();
+    if (isExtra(S.phase)) S.plist = await api.getPhaseList(S.phase); // as opções da pré-lista aberta
     // voltou pelo link do "Esqueci meu PIN": o e-mail já está confirmado, direto para o PIN novo
     const viaLink = await api.linkEmail();
     if (viaLink === 'erro') toast('O link do e-mail venceu. Peça outro em Esqueci meu PIN.');

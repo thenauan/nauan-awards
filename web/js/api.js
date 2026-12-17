@@ -69,6 +69,11 @@ const MSG = {
   itens_demais: 'Itens demais nesta categoria.',
   repetido: 'Há itens repetidos.',
   categoria_invalida: 'Categoria inválida.',
+  convite_invalido: 'Código de convite incorreto. Confira o código que o organizador mandou.',
+  sem_categorias: 'Nesta fase, as categorias são de outras bancadas. Se acha que é engano, fale com o organizador.',
+  sem_permissao_categoria: 'Você não vota nesta categoria.',
+  fora_da_lista: 'Escolha só entre os nomes da lista.',
+  fase_com_votos: 'Esta fase já tem votos ou cadastros: dá para mudar as datas, mas não apagar.',
   nao_configurado: 'O site ainda não está ligado ao banco de dados. Rode o go-live da pasta do app: o passo a passo está no README.',
 };
 
@@ -91,7 +96,8 @@ async function rpc(fn, args) {
 
 export const getSettings = () => rpc('public_settings', {});
 export const checkEmail = (phase, email) => rpc('check_email', { p_phase: phase, p_email: email });
-export const register = (phase, email, name, pin) => rpc('register_voter', { p_phase: phase, p_email: email, p_name: name, p_pin: pin });
+// o código de convite só vai quando existe (um banco sem o 11_fases_bancadas.sql não conhece o p_code)
+export const register = (phase, email, name, pin, code = null) => rpc('register_voter', { p_phase: phase, p_email: email, p_name: name, p_pin: pin, ...(code ? { p_code: code } : {}) });
 // PIN novo (com o e-mail confirmado pelo código, ou com a liberação do admin)
 export const setNewPin = (phase, email, pin) => rpc('set_new_pin', { p_phase: phase, p_email: email, p_pin: pin });
 // Esqueci o PIN: o Supabase manda um código para o e-mail (o login por e-mail do próprio Supabase, grátis).
@@ -123,6 +129,15 @@ export const saveCategory = (phase, email, pin, category, values) =>
 // Admin: libera um PIN novo para um cadastro (ninguém vê o PIN, nem o admin)
 export const allowNewPin = id => rpc('allow_new_pin', { p_reg: id });
 
+// as opções de cada categoria numa fase nova (pré-lista), na ordem publicada: { categoria: [valores] }
+export async function getPhaseList(phase) {
+  if (!sb) return {};
+  const { data, error } = await sb.from('phase_lists').select('category,value,position').eq('phase', phase).order('position');
+  if (error) return {};
+  const out = {};
+  data.forEach(r => { (out[r.category] ||= []).push(r.value); });
+  return out;
+}
 export async function getFinalists() {
   if (!sb) return {};
   const { data, error } = await sb.from('finalists').select('category,value,position').order('position');

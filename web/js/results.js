@@ -1,7 +1,8 @@
 // Carrega os dados (só funciona logado como admin) e calcula resultados.
 import { sb } from './api.js';
 import { ORDER, ROTEIRO_TIPO, CATS, canonical, loadCatalog, splitBase } from './data.js';
-import { finCount, applyAward } from './award.js';
+import { finCount, applyAward, applyPhases, phaseList, XPHASES } from './award.js';
+import { canVote } from './rules.js';
 import { plurality, irv, stv, borda, mentions } from './tally.js';
 import { norm } from './util.js';
 import { mediaText } from './media.js';
@@ -14,12 +15,20 @@ export async function loadAll() {
     sb.from('finalists').select('*').order('position'),
     sb.from('voters').select('*'),
   ]);
+  // fases novas, bancadas e regras (11_fases_bancadas.sql): num banco que ainda não tem, tudo vazio (todos votam)
+  const opt = async t => { const r = await sb.from(t).select('*'); return r.error ? { rows: [], missing: true } : { rows: r.data || [] }; };
+  const [ph, pl, gr, gm, vr] = await Promise.all(['phases', 'phase_lists', 'voter_groups', 'group_members', 'vote_rules'].map(opt));
+  applyPhases(ph.rows);
+  // quem se cadastrou com o código de convite (coluna nova: num banco antigo, fica sem a marca)
+  if (!ph.missing && r.data) { const vi = await sb.from('registrations').select('id,via_invite'); const m = new Map((vi.data || []).map(x => [x.id, x.via_invite]));
+    r.data.forEach(x => { x.via_invite = !!m.get(x.id); }); }
   // sem configurações salvas (linha apagada ou banco recém-criado): segue com o padrão, avisando
   const noSettings = s.error && /no\) rows|PGRST116/i.test(s.error.message || '');
   for (const x of [v, r, f, voters, ...(noSettings ? [] : [s])]) if (x.error) throw new Error(x.error.message);
   applyAward(noSettings ? null : s.data?.award); // a premiação salva (categorias e regras) antes de conferir os votos
   await loadCatalog(noSettings ? null : s.data?.award); // e o banco de filmes (os títulos em outros idiomas contam como o mesmo filme)
-  const db = { votes: v.data, regs: r.data, settings: noSettings ? null : s.data, finalists: f.data, voters: voters.data };
+  const db = { votes: v.data, regs: r.data, settings: noSettings ? null : s.data, finalists: f.data, voters: voters.data,
+    phases: ph.rows, phaseLists: pl.rows, groups: gr.rows, members: gm.rows, rules: vr.rows, missing11: ph.missing };
   return sanitize(await withSheets(db));
 }
 
@@ -62,9 +71,9 @@ export function mergeSources(db, sheets, useDb = true) {
 
 // À prova de dados estragados: linhas com fase, categoria ou valor que não fazem sentido ficam de fora
 // da apuração (não somem do banco) e o painel avisa quantas foram ignoradas.
-const PHASES = new Set(['ind', 'win', 'bolao']);
 const SETTINGS_DEFAULT = { id: 1, edition: 2027, notices: '', ceremony_info: '', party_place: '', party_address: '', party_at: null, theme: null, award: null, invite_text: '', paused: false, ind_start: null, ind_end: null, win_start: null, win_end: null, bolao_start: null, bolao_end: null };
 export function sanitize(d) {
+  const PHASES = new Set(phaseList());
   const cats = new Set([...ORDER.ind, ...ORDER.win, ...ORDER.bolao, ...Object.keys(CATS)]);
   const issues = [];
   const keep = (list, ok, what) => { const all = Array.isArray(list) ? list : []; const good = all.filter(x => { try { return x && ok(x); } catch { return false; } }); if (good.length < all.length) issues.push(`${all.length - good.length} ${what}`); return good; };
@@ -73,14 +82,19 @@ export function sanitize(d) {
   const votes = keep(d.votes, x => x.voter_id && PHASES.has(x.phase) && cats.has(x.category) && typeof x.value === 'string' && x.value.trim() && Number.isFinite(+x.position), 'votos com categoria, fase ou valor inválido');
   const finalists = keep(d.finalists, x => cats.has(x.category) && typeof x.value === 'string' && x.value.trim(), 'finalistas inválidos');
   if (!d.settings) issues.push('configurações não encontradas (usando o padrão; salve as configurações de novo)');
-  return { ...d, voters, regs, votes, finalists, settings: { ...SETTINGS_DEFAULT, ...(d.settings || {}) }, issues };
+  // quem vota: votos de quem as regras de agora não deixam votar ficam de fora da apuração (não somem do banco).
+  // Votos de planilha sem e-mail não têm como ser conferidos: contam.
+  const email = new Map(voters.map(x => [x.id, x.email]));
+  const el = { rules: d.rules || [], members: d.members || [] };
+  const outIds = new Set(el.rules.length ? votes.filter(x => x.status === 'valid' && email.get(x.voter_id) && !canVote(el, x.phase, x.category, email.get(x.voter_id))).map(x => x.id) : []);
+  return { ...d, voters, regs, votes, finalists, outIds, settings: { ...SETTINGS_DEFAULT, ...(d.settings || {}) }, issues };
 }
 
 // Cédulas válidas de uma fase/categoria: [{voter_id, values[], updated_at}]
 export function ballots(data, phase, category) {
   const okReg = new Set(data.regs.filter(g => g.phase === phase && g.status === 'valid').map(g => g.voter_id));
   const by = new Map();
-  data.votes.filter(x => x.phase === phase && x.category === category && x.status === 'valid' && okReg.has(x.voter_id))
+  data.votes.filter(x => x.phase === phase && x.category === category && x.status === 'valid' && okReg.has(x.voter_id) && !data.outIds?.has(x.id))
     .sort((a, b) => a.position - b.position)
     .forEach(x => { const b = by.get(x.voter_id) || { voter_id: x.voter_id, values: [], updated_at: x.updated_at }; b.values.push(canonical(category, x.value)); if (x.updated_at > b.updated_at) b.updated_at = x.updated_at; by.set(x.voter_id, b); });
   return [...by.values()];
@@ -90,7 +104,7 @@ export function ballots(data, phase, category) {
 // lista para cada parte: cada indicação vai para a parte do tipo dela (Original ou Adaptado; sem tipo, a primeira).
 // como os finalistas saem das indicações: preferencial (STV, o padrão) ou os mais citados
 const pick = k => (CATS[k]?.indic === 'mais' ? mentions : stv);
-export function nominations(data) {
+export function nominations(data, nOf = finCount) {
   const out = {};
   for (const k of ORDER.ind) {
     const bl = ballots(data, 'ind', k).map(b => b.values);
@@ -98,17 +112,61 @@ export function nominations(data) {
     if (parts?.length) {
       for (const t of parts) {
         const filtered = bl.map(b => b.filter(v => ROTEIRO_TIPO[v] === t || (!parts.includes(ROTEIRO_TIPO[v]) && t === parts[0]))).filter(b => b.length);
-        out[t] = { ...pick(k)(filtered, finCount(t)), first: plurality(filtered), ballots: filtered.length };
+        out[t] = { ...pick(k)(filtered, nOf(t)), first: plurality(filtered), ballots: filtered.length };
       }
-    } else out[k] = { ...pick(k)(bl, finCount(k)), first: plurality(bl), ballots: bl.length };
+    } else out[k] = { ...pick(k)(bl, nOf(k)), first: plurality(bl), ballots: bl.length };
   }
   return out;
 }
 
+// O caminho de cada categoria: indicações → as fases novas em que ela está (pré-listas) → finalistas.
+// Cada etapa apura como as indicações (preferencial ou os mais citados), com as vagas da etapa seguinte: o tamanho da
+// lista da próxima fase nova ou, na última etapa, o número de finalistas.
+//   ind[k]          a apuração das indicações (com as vagas da primeira etapa depois dela)
+//   tallies[f][k]   a apuração da fase nova f
+//   lists[f][k]     quem entra na lista da fase f (a apuração da etapa anterior)
+//   noms[k]         de onde saem os finalistas (a última etapa), no mesmo formato de antes
+export function stages(data) {
+  const nextAt = (k, i) => XPHASES.slice(i).find(f => (ORDER[f.code] || []).includes(k));
+  const seats = (k, i) => nextAt(k, i)?.size || finCount(k);
+  const ind = nominations(data, k => seats(k, 0));
+  const prev = { ...ind }; const tallies = {}; const lists = {};
+  XPHASES.forEach((f, i) => {
+    tallies[f.code] = {}; lists[f.code] = {};
+    for (const k of ORDER[f.code] || []) {
+      lists[f.code][k] = prev[k] || null;
+      const bl = ballots(data, f.code, k).map(b => b.values);
+      prev[k] = tallies[f.code][k] = { ...pick(k)(bl, seats(k, i + 1)), first: plurality(bl), ballots: bl.length, from: f.code };
+    }
+  });
+  return { ind, tallies, lists, noms: prev };
+}
+// quem entra numa lista: os escolhidos e, num empate na última vaga, todos os empatados (o app não desempata)
+export const listOfStage = r => (r ? [...new Set([...(r.elected || []), ...(r.tie?.among || [])])] : []);
+
+// Empate na vitória: o admin pode escolher um vencedor (guardado na linha '#desempate' da apresentação, só do admin).
+// Sem escolha, todos os empatados vencem. A escolha só vale enquanto o escolhido continuar entre os empatados.
+export const TIE_KEY = '#desempate';
+const WINPICK = {};
+export function setWinPicks(rows) {
+  for (const k of Object.keys(WINPICK)) delete WINPICK[k];
+  for (const r of rows || []) if (r?.value === TIE_KEY && r.title) WINPICK[r.category] = r.title;
+}
+export const winPick = k => WINPICK[k] || '';
 // Vencedores, pela regra de cada categoria: ranking com eliminação, ranking por pontos ou o mais votado.
-// Empate na vitória vale: o app não desempata; tied traz todos os vencedores (winner é o primeiro deles).
+// Empate na vitória vale: o app não desempata; tied traz todos os vencedores (winner é o primeiro deles), a não ser que
+// o admin tenha escolhido um (chosen guarda os empatados de antes).
 // Nas indicações, o empate que decide a última vaga fica em noms[k].tie, para o admin escolher em Finalistas.
 export function winners(data, noms) {
+  const out = winnersRaw(data, noms);
+  for (const [k, r] of Object.entries(out)) {
+    const p = WINPICK[k]; if (!r.tie || !p) continue;
+    const v = r.tied.find(x => norm(x) === norm(p)); if (!v) continue;
+    out[k] = { ...r, winner: v, tie: false, tied: [], chosen: r.tied };
+  }
+  return out;
+}
+function winnersRaw(data, noms) {
   const out = {};
   for (const k of ORDER.win) {
     const bl = ballots(data, 'win', k).map(b => b.values);

@@ -982,6 +982,8 @@ textarea.f.sub2{height:auto;min-height:0;resize:none;line-height:1.35} /* o subt
 .pop-opt.on{background:var(--sel);color:var(--gold-2)}
 .pop-opt svg{width:18px;height:18px;flex:none;color:currentColor} /* o ícone tem a cor do texto (dourado só quando o texto também é) */
 .pop-opt{justify-content:flex-start}.pop-opt>span{flex:1}.pop-opt .po-ic{display:flex;flex:none}
+/* opção que abre outro pop-up: o valor escolhido lá dentro em cinza claro, perto da setinha */
+.pop-opt>span.po-val{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-3);font-size:.88em}.pop-opt .po-go{display:flex;flex:none;opacity:.6}.pop-opt .po-go svg{width:16px;height:16px}
 .pop-input{width:100%;margin:4px 0 12px}
 .pop.sheet .pop-opt{padding:14px 16px;font-size:16px}
 .pop.sheet .pop-list{max-height:56vh;margin:4px 0 0}
