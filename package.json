@@ -9,7 +9,7 @@
     "testar": "node scripts/testar-regras.mjs && node scripts/testar-banco.mjs"
   },
   "devDependencies": {
-    "pdfjs-dist": "4.10.38",
+    "pdfjs-dist": "6.5.438",
     "@electric-sql/pglite": "0.6.3"
   }
 }
