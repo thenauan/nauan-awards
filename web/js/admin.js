@@ -26,7 +26,7 @@ import { warmMedia, mediaUrlsIn } from './offline.js';
 import { loadAll, nominations, stages, winners, bolaoBoard, ballots, planilhasOf, setWinPicks, winPick, TIE_KEY } from './results.js';
 import { initPhases, tabFases, tabBancadas, tabQuem, phasesClick, phasesChange, phaseAlerts } from './admin-phases.js';
 import { phaseList, phaseDates, phaseName, isExtra, XPHASES } from './award.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError, flow } from './ui.js';
 
 const el = document.getElementById('adm');
 applyLite(); applyRememberedTheme(); applyRememberedAward();
@@ -300,13 +300,11 @@ async function tryWait() {
 }
 function vWait(err = '') {
   const c = A.pending;
-  el.innerHTML = `${bg()}<section class="center"><div class="col in">
-    ${BRAND}<h1 class="title">Confirme o seu e-mail</h1>
-    <p class="p">Primeiro acesso: mandamos um link para <span style="color:var(--ink)">${esc(c.em)}</span>. Toque nele (pode ser no celular) e volte aqui: o painel entra sozinho, sem digitar de novo.</p>
-    ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
-    <div class="duo"><button class="btn" data-a="resend">${I.mail}<span class="bl">Mandar de novo</span></button><button class="btn" data-a="loginmode" data-v="entrar">${I.user}<span class="bl">Usar outra conta</span></button></div>
-    <p class="hint">Não chegou? Olhe a caixa de spam. O e-mail vem do Supabase, o serviço que guarda os dados da premiação.</p></div></section>
-    <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>Painel do admin</h2></div></div></header>${FBLUR}${HBLUR}`;
+  el.innerHTML = bg() + flow({ title: 'Confirme o seu e-mail',
+    sub: `Primeiro acesso: mandamos um link para <span style="color:var(--ink)">${esc(c.em)}</span>. Toque nele (pode ser no celular) e volte aqui: o painel entra sozinho, sem digitar de novo.`,
+    body: `${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
+    <p class="hint">Não chegou? Olhe a caixa de spam. O e-mail vem do Supabase, o serviço que guarda os dados da premiação.</p>`,
+    foot: `<button class="btn" data-a="loginmode" data-v="entrar">${I.user}<span class="bl">Usar outra conta</span></button><button class="btn accent" data-a="resend">${I.mail}<span class="bl">Mandar de novo</span></button>` });
   if (!waitT) { waitT = setInterval(tryWait, 4000); document.addEventListener('visibilitychange', tryWait); window.addEventListener('focus', tryWait); }
 }
 function vLogin(err = '', mode = A.loginMode || 'entrar') {
@@ -314,23 +312,17 @@ function vLogin(err = '', mode = A.loginMode || 'entrar') {
   A.loginMode = mode;
   const code = mode === 'codigo';
   const enter = `<button class="btn accent big" data-a="${code ? 'claim' : 'login'}">${code ? I.check : I.lock}<span class="bl">${code ? 'Confirmar código' : 'Entrar'}</span></button>`;
-  const backBtn = cls => `<a class="btn back ${cls}" href="index.html" aria-label="Voltar para o site">${I.back}<span class="bt">Site</span></a>`;
-  const fields = code
-    ? `<p class="p">Falta o código de administrador. Ele não chega por e-mail: quem criou o banco o vê no Supabase, no fim do resultado do supabase/instalar.sql; quem já é admin o vê em Configurações → Administradores.</p>
-      <input class="field" id="code" placeholder="Código (ex.: ABCD-2345)" autocomplete="one-time-code" autocapitalize="characters" enterkeyhint="go">`
-    : `<p class="p">Digite o seu e-mail e a sua senha. Primeira vez? Escolha uma senha: o painel percebe sozinho e cria a sua conta.</p>
-      <input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username" value="${esc(lastEmail())}">
+  const site = `<a class="btn back" href="index.html" aria-label="Voltar para o site">${I.back}<span class="bt">Site</span></a>`;
+  const sub = code ? 'Falta o código de administrador. Ele não chega por e-mail: quem criou o banco o vê no Supabase, no fim do resultado do supabase/instalar.sql; quem já é admin o vê em Configurações → Administradores.'
+    : 'Digite o seu e-mail e a sua senha. Primeira vez? Escolha uma senha: o painel percebe sozinho e cria a sua conta.';
+  const fields = code ? `<input class="field" id="code" placeholder="Código (ex.: ABCD-2345)" autocomplete="one-time-code" autocapitalize="characters" enterkeyhint="go">`
+    : `<input class="field" id="em" type="email" placeholder="E-mail" autocomplete="username" value="${esc(lastEmail())}">
       ${pwField(`id="pw" placeholder="Senha (mínimo 8 caracteres)" autocomplete="current-password" enterkeyhint="go"`)}`;
-  el.innerHTML = `${bg()}<section class="center"><div class="col in">
-    ${BRAND}<h1 class="title">${code ? 'Código de administrador' : 'Painel do admin'}</h1>
-    ${fields}
-    ${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
-    <div class="duo">${code ? `<span class="inline-act">${enter}</span><button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>`
-      : `<span class="inline-act">${enter}</span><button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>
-         ${DEMO_ENABLED ? `<button class="btn" data-a="demoenter">${I.play}<span class="bl">Modo de teste</span></button>` : ''}`}</div>
-    <p class="hint">Na primeira vez, depois de confirmar o e-mail, o painel pede o código de administrador: ele aparece no fim do instalador (ou do supabase/instalar.sql). Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p></div></section>
-    <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>Painel do admin</h2></div></div></header>
-    ${backBtn('backfix')}${FBLUR}<div class="mbar solo">${backBtn('')}${enter}</div>${HBLUR}`;
+  el.innerHTML = bg() + flow({ title: code ? 'Código de administrador' : 'Painel do admin', sub,
+    body: `${fields}${err ? `<p class="err">${esc(friendlyError(err))}</p>` : ''}
+    ${code ? '' : '<p class="hint">Na primeira vez, depois de confirmar o e-mail, o painel pede o código de administrador: ele aparece no fim do instalador (ou do supabase/instalar.sql). Para outra pessoa virar admin, passe o código de Configurações → Administradores.</p>'}`,
+    foot: code ? `<button class="btn" data-a="logout">${I.logout}<span class="bl">Usar outra conta</span></button>${enter}`
+      : `${site}<button class="btn" data-a="import">${I.upload}<span class="bl">Importar planilha</span></button>${DEMO_ENABLED ? `<button class="btn" data-a="demoenter">${I.play}<span class="bl">Modo de teste</span></button>` : ''}${enter}` });
   setTimeout(() => el.querySelector(code ? '#code' : lastEmail() ? '#pw' : '#em')?.focus(), 60);
 }
 // erros do acesso de administrador, em português
@@ -359,7 +351,7 @@ function hdrActions() {
 }
 const hb = (a, label, icon, cls = '', attrs = '') => `<button class="btn ${cls}" data-a="${a}" aria-label="${esc(label)}" ${attrs}><span class="bl">${esc(label)}</span>${icon}</button>`;
 const SEG_IC = { convite: 'mail', indicados: 'users', resultado: 'trophy', fotos: 'image', ind: 'list', win: 'vote', bolao: 'chart', apuracao: 'chart', finalistas: 'trophy', votos: 'vote', textos: 'pen', videos: 'video' };
-const seg = (act, cur, opts) => `<div class="seg" role="tablist">${opts.map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}" data-a="${act}" data-v="${v}">${I[SEG_IC[v]] || ''}<span>${esc(l)}</span></button>`).join('')}</div>`;
+const seg = (act, cur, opts) => `<div class="seg" role="tablist">${opts.map(([v, l]) => `<button class="${v === cur ? 'on' : ''}" role="tab" aria-selected="${v === cur}" data-a="${act}" data-v="${v}">${I[SEG_IC[v]] || (isExtra(v) ? I.ordered : '')}<span>${esc(l)}</span></button>`).join('')}</div>`;
 // uma lista de opções (quando a página já tem a barra de filtro no alto)
 const pick = (act, cur, opts, label) => `<select class="f" data-a="${act}" aria-label="${esc(label)}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
 const pct = (n, d) => (d ? (n / d * 100) : 0).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + '%';
@@ -386,7 +378,9 @@ function tabGeral() {
   const R = regs(p); const ids = new Set(R.map(r => r.voter_id));
   const done = v => ORDER[p].filter(k => d.votes.some(x => x.voter_id === v && x.phase === p && x.category === k && x.status === 'valid')).length;
   const full = R.filter(r => done(r.voter_id) === ORDER[p].length).length;
-  const cards = phaseList().map(x => { const n = regs(x).length; return `<button class="stat pick ${x === p ? 'on' : ''}" data-a="gph" data-v="${x}" aria-pressed="${x === p}"><span class="label">${PH[x]}</span><b>${n}</b><span class="hint">${n === 1 ? 'cadastro' : 'cadastros'} · <span class="pst ${st[x].st}">${st[x].text}</span></span></button>`; }).join('');
+  // as fases numa barra de filtro; os números da fase escolhida ficam no subtítulo, logo abaixo
+  const nR = regs(p).length;
+  const cards = `${seg('gph', p, phaseList().map(x => [x, PH[x]]))}<p class="hint gsub">${nR} ${nR === 1 ? 'cadastro' : 'cadastros'} · <span class="pst ${st[p].st}">${st[p].text}</span></p>`;
 
   // cadastros por dia, do início da fase até hoje (ou até o fim)
   const ph = st[p]; let chart = '<p class="hint">Defina as datas da fase para ver o gráfico.</p>';
@@ -404,7 +398,7 @@ function tabGeral() {
   const part = R.length ? `<div class="prows">${cats.map(([k, n]) => `<div class="prow tipb" data-tip="${n} de ${R.length}"><span class="nm">${esc(CATS[k].n)}</span><span class="rv-bar"><i style="width:${Math.max(2, n / R.length * 100)}%"></i></span><span class="rv-n">${pct(n, R.length)}</span></div>`).join('')}</div>`
     : '<p class="hint">Ninguém se cadastrou nesta fase ainda.</p>';
   // quem está na frente
-  let lead = '';
+  let lead = '', leadSub = p === 'bolao' ? 'Os 5 que mais acertaram' : '';
   if (p === 'bolao') {
     const board = bolaoBoard(d, A.wins).slice(0, 5); const anyWin = ORDER.win.some(k => A.wins[k]?.winner);
     lead = !board.length ? '<p class="hint">Sem apostas ainda.</p>' : `<div class="prows">${board.map((b, i) => `<div class="lrow"><span class="rk">${i + 1}º</span><span class="nm">${esc(b.name)}</span><span class="rv-n">${b.pts} ${b.pts === 1 ? 'acerto' : 'acertos'}</span></div>`).join('')}</div>${anyWin ? '' : '<p class="hint">Os acertos contam a partir dos vencedores da votação.</p>'}`;
@@ -417,7 +411,8 @@ function tabGeral() {
       const name = p === 'win' && r.tie ? r.tied.join(' e ') : p === 'win' && r.winner ? r.winner : top.value; const tie = p === 'win' ? r.tie : r.first[1] && r.first[1].votes === top.votes;
       return `<div class="lrow"><span class="cat">${esc(CATS[k]?.n || k)}</span><span class="nm" title="${esc(name)}">${esc(name)}</span><span class="rv-n">${tie ? 'Empate' : pct(top.votes, r.ballots)}</span></div>`;
     }).join('');
-    lead = rows ? `<div class="prows">${rows}</div><p class="hint">${ix ? 'O mais votado em 1º lugar em cada categoria.' : 'Quem vence se a votação acabasse agora (nas categorias com ranking, depois das rodadas).'}</p>` : '<p class="hint">Sem votos ainda.</p>';
+    leadSub = ix ? 'O mais votado em 1º lugar em cada categoria' : 'Quem vence se a votação acabasse agora';
+    lead = rows ? `<div class="prows">${rows}</div>` : '<p class="hint">Sem votos ainda.</p>';
   }
   // o que falta preparar
   const fin = ORDER.win.filter(k => d.finalists.some(f => f.category === k)).length;
@@ -433,12 +428,12 @@ function tabGeral() {
   const warn = A.alerts?.length ? `<div class="alist">${A.alerts.map(a => `<div class="aitem"><span class="adot"></span><p class="p">${esc(a.text)}</p>${ib('tab', I.next, 'Abrir', `data-v="${a.tab}"`)}</div>`).join('')}</div>`
     : '<p class="p">Tudo certo: nenhum cadastro duplicado e nenhum nome fora do banco.</p>';
 
-  return `<div class="grid3">${cards}</div>
+  return `${cards}
   <div class="gcols">
     <div class="panel"><div class="panel-h"><h3>Cadastros por dia</h3><span class="hint">${PH[p]} · ${R.length} no total</span></div>${chart}</div>
     <div class="panel"><div class="panel-h"><h3>Para conferir</h3></div>${warn}</div>
     <div class="panel"><div class="panel-h"><h3>Participação por categoria</h3><span class="hint">${full} de ${R.length} responderam todas</span></div>${part}</div>
-    <div class="panel"><div class="panel-h"><h3>${p === 'bolao' ? 'Ranking do bolão' : 'Na frente agora'}</h3></div>${lead}</div>
+    <div class="panel"><div class="panel-h"><h3>${p === 'bolao' ? 'Ranking do bolão' : 'Na frente agora'}</h3>${leadSub ? `<span class="hint">${leadSub}</span>` : ''}</div>${lead}</div>
     <div class="panel"><div class="panel-h"><h3>Preparação</h3></div><div class="alist">${check}</div></div>
   </div>`;
 }
@@ -666,16 +661,18 @@ function tabFinalistas() {
   const open = ORDER.win.filter(k => A.noms[k]?.tie && !tieDone(k));
   // empate esperando escolha: o pop-up de desempate abre sozinho (uma vez por categoria a cada abertura do painel)
   const ask = open.find(k => !A.tieAsked?.has(k));
-  if (ask) { (A.tieAsked ||= new Set()).add(ask); setTimeout(() => { if (A.tab === 'finalistas' && !popOpen()) tiePop(ask, 'ind', null); }, 450); }
+  if (ask) { (A.tieAsked ||= new Set()).add(ask); setTimeout(() => { if (A.tab === 'finalistas' && !popOpen()) tiePop(ask, 'ind', el.querySelector(`.tiebtn[data-k="${CSS.escape(ask)}"]`)); }, 450); }
   return `<div class="panel"><p class="p">Os finalistas vêm da apuração das indicações e aparecem na votação e no bolão. Quando um empate decide a última vaga, o app não escolhe: você escolhe quem entra, e só então dá para publicar.</p>
-    ${open.length ? `<p class="p env-warn">Falta desempatar: ${esc(open.map(k => CATS[k].n).join(', '))}.</p><div class="row">${open.map(k => `<button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">Desempatar ${esc(CATS[k].n)}</span>${I.check}</button>`).join('')}</div>` : ''}</div>
+    ${open.length ? `<p class="p env-warn">Falta desempatar: ${esc(open.map(k => CATS[k].n).join(', '))}. Use o botão Desempatar de cada categoria.</p>` : ''}</div>
     ${ORDER.win.map(k => { const pub = cur[k] || []; const calc = A.noms[k]?.elected || []; const t = A.noms[k]?.tie; const picks = tiePicks(k);
-      const tieBlock = !t ? '' : `<div class="round tie"><div class="round-h">Empate na última vaga<span>${t.seats === 1 ? 'Escolha 1' : `Escolha ${t.seats}`} entre ${t.among.length} com os mesmos votos (${picks.length} de ${t.seats})</span><button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${picks.length === t.seats ? 'Trocar' : 'Desempatar'}</span>${I.check}</button></div>
-        <div class="res">${t.among.map(v => { const on = picks.includes(v); const pubd = pub.some(x => norm(x) === norm(v));
-          return `<div class="rrow fin ${on ? 'win' : ''}"><span class="rk"><button class="chk ${on ? 'on' : ''}" data-a="tiepick" data-k="${esc(k)}" data-v="${esc(v)}" aria-pressed="${on}" aria-label="${on ? 'Tirar' : 'Escolher'} ${esc(v)}" data-tip="${on ? 'Tirar' : 'Escolher'}">${I.check}</button></span><span class="rv-name"><span class="nm">${esc(v)}</span></span><span class="rv-n">${on ? 'Escolhido' : pubd ? 'Publicado antes' : ''}</span></div>`; }).join('')}</div></div>`;
-      return `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}</h3><span class="hint">${pub.length ? pub.length + ' publicados' : 'nada publicado'}</span></div>
-      <div class="res">${calc.map((v, i) => { const on = pub.some(x => norm(x) === norm(v));
-        return `<div class="rrow fin ${on ? 'win' : ''}"><span class="rk">${i + 1}º</span><span class="rv-name"><span class="nm">${esc(v)}</span></span><span class="rv-n">${on ? 'Publicado' : '—'}</span></div>`; }).join('') || (t ? '' : '<p class="hint">Sem indicados na apuração.</p>')}</div>${tieBlock}
+      // empate: os escolhidos entram na lista junto dos indicados, em destaque; enquanto falta escolher, o aviso fica embaixo
+      const done = !t || picks.length === t.seats;
+      const tieBtn = !t ? '' : `<button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${done ? 'Trocar o desempate' : 'Desempatar'}</span>${done ? I.swap : I.check}</button>`;
+      const tieBlock = !t || done ? '' : `<div class="round tie"><div class="round-h">Empate na última vaga<span>${t.seats === 1 ? 'Escolha 1' : `Escolha ${t.seats}`} entre ${t.among.length} com os mesmos votos: ${esc(t.among.join(' · '))}</span></div></div>`;
+      const list = [...calc.map(v => [v, false]), ...picks.map(v => [v, true])];
+      return `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${tieBtn ? ' ' + tieBtn : ''}</h3><span class="hint">${pub.length ? pub.length + ' publicados' : 'nada publicado'}</span></div>
+      <div class="res">${list.map(([v, tp], i) => { const on = pub.some(x => norm(x) === norm(v));
+        return `<div class="rrow fin ${on ? 'win' : ''} ${tp ? 'tiepk' : ''}"><span class="rk">${i + 1}º</span><span class="rv-name"><span class="nm">${esc(v)}</span>${tp ? ' <span class="st">Escolhido no desempate</span>' : ''}</span><span class="rv-n">${on ? 'Publicado' : '—'}</span></div>`; }).join('') || (t ? '' : '<p class="hint">Sem indicados na apuração.</p>')}</div>${tieBlock}
       ${pub.filter(v => ![...calc, ...(t?.among || [])].some(x => norm(x) === norm(v))).length ? `<p class="hint">Publicados que não estão na apuração atual: ${esc(pub.filter(v => ![...calc, ...(t?.among || [])].some(x => norm(x) === norm(v))).join(' · '))}</p>` : ''}</div>`; }).join('')}`;
 }
 
@@ -1598,14 +1595,6 @@ const tiePicks = k => { const t = A.noms?.[k]?.tie; if (!t) return [];
   const l = tieStore[k] || t.among.filter(v => pub.some(x => norm(x) === norm(v)));
   return l.filter(v => t.among.includes(v)); };
 const tieDone = k => { const t = A.noms?.[k]?.tie; return !t || tiePicks(k).length === t.seats; };
-function tieToggle(k, v) {
-  const t = A.noms[k]?.tie; if (!t) return; let l = tiePicks(k);
-  if (l.includes(v)) l = l.filter(x => x !== v);
-  else if (l.length < t.seats) l = [...l, v];
-  else if (t.seats === 1) l = [v]; // uma vaga só: trocar a escolha
-  else return toast(`Já escolheu ${t.seats}. Tire um para trocar.`);
-  tieSet(k, l);
-}
 function tieSet(k, l) {
   tieStore[k] = l; try { localStorage.setItem('na-tiepick', JSON.stringify(tieStore)); } catch {}
   A.alerts = alerts(A.data); render();
@@ -1630,20 +1619,17 @@ function tiePop(k, ph, anchor) {
   }
   const t = A.noms[k]?.tie; if (!t) return;
   const first = new Map((A.noms[k].first || []).map(x => [norm(x.value), x.votes]));
-  const picks = tiePicks(k); const full = picks.length >= t.seats;
-  const left = t.seats - (full ? 0 : picks.length);
-  const pool = full ? t.among : t.among.filter(v => !picks.includes(v));
   const sub = v => { const n = first.get(norm(v)) || 0; return `${n} ${n === 1 ? 'voto' : 'votos'} de 1º lugar`; };
+  // um pop-up só, preso ao botão de desempatar: com uma vaga, escolhe 1; com mais, marca quantos couberem e confirma
+  anchor ||= el.querySelector(`.tiebtn[data-k="${CSS.escape(k)}"]`);
+  const both = t.among.length === 2 ? 'Os dois' : `Os ${t.among.length}`;
   openPop({ anchor, title: `Empate em ${name}`,
-    text: t.seats === 1 ? `${t.among.length === 2 ? 'Os dois' : `Os ${t.among.length}`} terminaram com os mesmos votos para a última vaga. Escolha quem entra nos finalistas.`
-      : full ? `Escolha de novo: são ${t.seats} vagas entre ${t.among.length} empatados.` : `${t.among.length} empatados disputam ${t.seats} vagas. Escolha ${left === 1 ? 'mais 1' : `mais ${left}`}.`,
-    options: pool.map(v => ({ label: v, value: v, sub: sub(v), selected: t.seats === 1 && picks.includes(v) })),
-    onPick: v => {
-      const l = t.seats === 1 ? [v] : full ? [v] : [...picks, v];
-      tieSet(k, l);
-      if (l.length < t.seats) return setTimeout(() => tiePop(k, 'ind', null), 340); // ainda há vaga: escolhe a próxima
-      toast(t.seats === 1 ? `${v} entra em ${name}.` : `Desempate de ${name} feito.`);
-    } });
+    text: t.seats === 1 ? `${both} terminaram com os mesmos votos para a última vaga. Escolha quem entra nos indicados.`
+      : `${both} terminaram com os mesmos votos e sobram ${t.seats} vagas. Marque os ${t.seats} que entram nos indicados.`,
+    options: t.among.map(v => ({ label: v, value: v, sub: sub(v), icon: I.film, selected: tiePicks(k).includes(v) })),
+    ...(t.seats === 1 ? { onPick: v => { tieSet(k, [v]); toast(`${v} entra em ${name}.`); } }
+      : { multi: { max: t.seats, label: n => (n === t.seats ? `Incluir os ${t.seats}` : `${n} de ${t.seats} marcados`),
+        onDone: l => { tieSet(k, l); toast(`${l.length} entram em ${name}.`); } } }) });
 }
 // os finalistas de uma categoria: os da apuração e, no empate, os escolhidos pelo admin
 const finalOf = k => [...(A.noms[k]?.elected || []), ...tiePicks(k)];
@@ -1972,7 +1958,6 @@ el.addEventListener('click', async e => {
       if (error) throw new Error(/party_|invite_text|theme/.test(error.message) ? 'Falta preparar o banco: rode supabase/02_cerimonia.sql no SQL Editor do Supabase e salve de novo.' : error.message);
       A.thDraft = null; await refresh(); applyTheme(A.data.settings.theme); return toast('Configurações salvas.');
     }
-    if (a === 'tiepick') return tieToggle(b.dataset.k, b.dataset.v);
     if (a === 'tiepop') return tiePop(b.dataset.k, b.dataset.ph, b);
     if (a === 'publish') {
       const open = ORDER.win.filter(k => !tieDone(k));

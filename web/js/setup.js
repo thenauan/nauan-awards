@@ -3,7 +3,7 @@
 // modelo de premiação, datas das fases e pronto. Dá para deixar para depois; volta na próxima vez que abrir.
 import { esc } from './util.js';
 import { I, BRAND } from './icons.js';
-import { bg, toast } from './ui.js';
+import { bg, toast, flow } from './ui.js';
 import { PRESETS } from './presets.js';
 
 const LATER = 'na-setup-later';
@@ -35,20 +35,17 @@ export function openSetup({ A, saveAward, saveSettings, done }) {
       `<ul class="ovl-list setup-sum"><li>${I.sparkles}<span>${esc(st.nome)}</span></li><li>${I[MODEL_IC[st.preset]] || I.trophy}<span>Modelo: ${esc(models.find(m => m[0] === st.preset)[1])}</span></li>
         <li>${I.calendar || I.clock || I.check}<span>${PHASES.filter(([k]) => st.dates[k + '_start']).length ? 'Datas das fases definidas' : 'Datas das fases: preencher depois'}</span></li></ul>`],
   ];
-  // navegação como nos outros apps: no computador, barra fixa no topo; no celular, fixa embaixo. Os botões levam o
-  // nome da etapa vizinha e ficam sempre à vista e clicáveis; o conteúdo rola entre eles
+  // navegação como nos outros apps, mas centralizada: a marca no cabeçalho, o título logo abaixo e os botões presos
+  // embaixo (voltar, os pontinhos, avançar), com o nome da etapa vizinha; só o conteúdo do meio rola
   const NAMES = ['Nome', 'Modelo', 'Datas', 'Pronto'];
   const paint = dir => {
     const [t, sub, body] = steps[st.step]();
     const last = st.step === steps.length - 1;
-    ov.innerHTML = `${bg()}<div class="ovl-in setup-in ${dir || ''}">
-      <div class="ovl-brand">${BRAND}</div>
-      <h2 class="ovl-t">${esc(t)}</h2><p class="ovl-sub">${esc(sub)}</p>${body}</div>
-      <nav class="setup-nav" aria-label="Etapas">
-        ${st.step ? `<button class="btn" data-back>${I.back}<span class="bl">${NAMES[st.step - 1]}</span></button>` : `<button class="btn" data-later>${I.clock || I.x}<span class="bl">Fazer depois</span></button>`}
-        <div class="setup-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === st.step ? 'on' : i < st.step ? 'done' : ''}"></i>`).join('')}</div>
-        <button class="btn accent" data-next ${st.busy ? 'disabled' : ''}><span class="bl">${last ? (st.busy ? 'Salvando…' : 'Concluir') : NAMES[st.step + 1]}</span>${last ? I.check : I.next}</button>
-      </nav>`;
+    ov.innerHTML = bg() + flow({ title: esc(t), sub: esc(sub), body, mid: 'setup-mid', wide: 'style="max-width:720px"', anim: dir || '',
+      foot: `${st.step ? `<button class="btn" data-back>${I.back}<span class="bl">${NAMES[st.step - 1]}</span></button>` : `<button class="btn" data-later>${I.clock || I.x}<span class="bl">Fazer depois</span></button>`}
+        <div class="setup-dots" aria-label="Etapa ${st.step + 1} de ${steps.length}">${steps.map((_, i) => `<i class="${i === st.step ? 'on' : i < st.step ? 'done' : ''}"></i>`).join('')}</div>
+        <button class="btn accent" data-next ${st.busy ? 'disabled' : ''}><span class="bl">${last ? (st.busy ? 'Salvando…' : 'Concluir') : NAMES[st.step + 1]}</span>${last ? I.check : I.next}</button>` })
+      .replace('<footer class="fl-foot">', '<footer class="fl-foot steps">');
   };
   const read = () => {
     ov.querySelectorAll('[data-s]').forEach(i => { st[i.dataset.s] = i.type === 'number' ? +i.value : i.value.trim(); });

@@ -6,7 +6,7 @@ const reqText = () => { const r = order().filter(isReq).map(k => CATS[k].n); ret
 import { norm, bySort, suggest, split, tileFor, initials, esc, fmtDateTime, applyLite } from './util.js';
 import { I, AWARD_A, BRAND, CAT_LOOK } from './icons.js';
 import { ADMIN_EMAIL } from './config.js';
-import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField, friendlyError } from './ui.js';
+import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, pwField, friendlyError, flow } from './ui.js';
 import * as api from './api.js';
 import { shareImage } from './share.js';
 import { ready as i18nReady, LANG, LOCALE, setLang, t } from './i18n.js';
@@ -427,13 +427,22 @@ const gcard = (lk, title, sub, attrs, cls = '', photo = '') => `<button class="g
 // Telas sem menu lateral. Computador: voltar no topo e a ação principal no conteúdo.
 // Celular: voltar à esquerda e a ação principal à direita, no rodapé desfocado. Sem voltar, o que precisa ser
 // marcado (ex.: "Já anotei meu PIN") vai para a esquerda do rodapé.
-function solo({ title, body, primary = null, back = true, left = '', extra = '', wide = '' }) {
+function solo({ title, body, primary = null, back = true, left = '', extra = '', wide = '', home = false }) {
   const p = primary ? actBtn({ ...primary, cls: 'accent big' }) : '';
-  const inline = p || extra ? `<div class="row inline-act">${p}${extra}</div>` : '';
-  const foot = back || left || p ? `${FBLUR}<div class="mbar solo">${back ? backPill() : left}${p}</div>` : '';
-  return `<section class="center"><div class="col in" ${wide}>${body}${inline}</div></section>
+  if (home) { // a primeira tela (a da contagem): como sempre, sem nada no cabeçalho
+    const inline = p || extra ? `<div class="row inline-act">${p}${extra}</div>` : '';
+    return `<section class="center"><div class="col in" ${wide}>${body}${inline}</div></section>
     <header class="hdr solo"><div class="hmid"><div class="hm-b" aria-hidden="true"><h2>${esc(title)}</h2></div></div></header>
-    ${back ? backPill('backfix') : ''}${foot}`;
+    ${FBLUR}<div class="mbar solo">${left}${p}</div>`;
+  }
+  // as outras: o molde fixo (marca no cabeçalho, título, conteúdo no meio, botões embaixo). O título e a primeira
+  // frase saem do corpo e vão para o lugar deles
+  let b = body.replace(BRAND, ''); let head = esc(title), sub = '';
+  const m = b.match(/<h1 class="title">([\s\S]*?)<\/h1>\s*(?:<p class="p"[^>]*>([\s\S]*?)<\/p>)?/);
+  if (m) { head = m[1]; sub = m[2] || ''; b = b.replace(m[0], ''); }
+  // os botões: voltar (ou o da esquerda), os extras e o principal por último; "left" é só a versão curta dos extras
+  const foot = `${back ? backPill() : extra ? '' : left}${extra}${p}`;
+  return flow({ title: head, sub, body: b, foot, wide });
 }
 
 // Data da cerimônia (Configurações → Festa e convite): só a data e a hora; o local fica só com os admins.
@@ -457,7 +466,7 @@ function vWelcome() {
   const chipTxt = s.paused ? 'Pausado' : S.phase ? OPEN[S.phase] : S.prev ? (S.upNext ? `${ENDED[S.prev]} · ${SOON[S.upNext].replace(/^(As|A|O) /, m => m.toLowerCase())}` : `${ENDED[S.prev]} · agora é esperar a cerimônia`) : SOON[S.upNext || 'ind'];
   const label = S.phase ? 'Esta fase encerra em' : (S.next && S.next[0] === (S.upNext || S.next[0]) ? 'Abre em' : '');
   // A estatueta grande já está acima do nome: a marca vai sem a estatueta pequena
-  return solo({ title: `${AWARD.nome} ${s.edition}`, back: false,
+  return solo({ title: `${AWARD.nome} ${s.edition}`, back: false, home: true,
     primary: { act: 'start', label: S.phase ? T().enter : 'Entrar', icon: I.next, off: !S.phase },
     body: `<div class="wtitle">${BRAND.replace('class="brand"', 'class="brand big"')}<h1 class="title">${esc(s.edition)}</h1></div>
     <div class="phase"><span class="dot"></span>${esc(chipTxt)}</div>
@@ -559,7 +568,7 @@ function vDone() {
     // os três botões numa linha só (no computador): compartilhar, editar e sair
     extra: `<button class="btn" data-act="edit">${I.pencil}<span class="bl">${T().edit}</span></button><button class="btn" data-act="home">${I.logout}<span class="bl">Sair</span></button>`, left: `<button class="btn" data-act="home">${I.logout}<span class="bl">Sair</span></button>`,
     body: `<span class="statue">${AWARD_A}</span><h1 class="title">${T().done}</h1><p class="p">Registradas em ${esc(fmtDateTime(S.doneAt))}. Dá para editar até o fim da fase.</p>
-    <div class="row mob-only"><button class="btn" data-act="edit">${I.pencil}${T().edit}</button></div>`, wide: 'style="max-width:620px"' }).replace('Registradas em', S.phase === 'win' ? 'Registrados em' : 'Registradas em');
+`, wide: 'style="max-width:620px"' }).replace('Registradas em', S.phase === 'win' ? 'Registrados em' : 'Registradas em');
 }
 function catStatus(k) {
   const n = vals(k).length;

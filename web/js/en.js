@@ -1,6 +1,13 @@
 // Dicionário português → inglês da interface (veja i18n.js). Texto novo no app: acrescente aqui a tradução.
 // Textos com {0}, {1}… são moldes: a parte que muda entra no lugar do número.
-export const EN = {"Ligada":"On",
+export const EN = {"Escolhido no desempate":"Picked in the tie-break",
+"Trocar o desempate":"Change the tie-break",
+"Incluir os {0}":"Include the {0}",
+"{0} de {1} marcados":"{0} of {1} selected",
+"O mais votado em 1º lugar em cada categoria":"Most first-place votes in each category",
+"Quem vence se a votação acabasse agora":"Who wins if voting ended now",
+"Os 5 que mais acertaram":"The top 5 guessers",
+"Ligada":"On",
 "Desligada":"Off",
 "Idioma":"Language",
 "Sem desfoque, brilhos e luzes animadas":"No blur, glows or animated lights",

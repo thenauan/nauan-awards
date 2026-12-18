@@ -2,7 +2,7 @@
 // Fundo vivo, desfoques do cabeçalho e do rodapé, aviso, menu lateral, pop-ups/confirmações e rolagem,
 // no padrão do player e do generator.
 import { esc, norm } from './util.js';
-import { I, CAT_LOOK } from './icons.js';
+import { I, CAT_LOOK, BRAND } from './icons.js';
 // O ícone de cada opção das listas: o que a opção pede (data-icon), o da categoria ou do item com o mesmo nome curto,
 // ou um que combina com o texto. Assim a mesma coisa tem o mesmo ícone no app inteiro.
 // os nomes das categorias (as que não têm ícone próprio no site), antes das palavras gerais
@@ -36,6 +36,15 @@ export const bg = () => '<div class="bg" aria-hidden="true"><i class="orb o1"></
 // Desfoque progressivo do cabeçalho (6 camadas e véu) e o do rodapé, espelhado
 export const HBLUR = '<div class="hblur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>';
 export const FBLUR = '<div class="fblur" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>';
+// Telas de entrada (login, cadastro, configuração inicial): posições fixas, como nas configurações iniciais dos
+// outros apps, mas centralizadas. O nome da premiação no cabeçalho, o título (e o subtítulo) logo abaixo, os botões
+// presos embaixo e o conteúdo entre eles; só essa parte do meio rola, e só se não couber.
+// title e sub já vêm em HTML (escapados por quem chama). mid: classes extras da parte do meio.
+export const flow = ({ title, sub = '', body, foot, wide = '', mid = 'center', anim = '' }) => `<div class="flow">
+  <header class="fl-top">${BRAND}</header>
+  <div class="fl-head in ${anim}"><h1 class="title">${title}</h1>${sub ? `<p class="p">${sub}</p>` : ''}</div>
+  <section class="${mid} fl-mid"><div class="col in ${anim}" ${wide}>${body}</div></section>
+  <footer class="fl-foot">${foot}</footer></div>`;
 
 // ---------- aviso rápido: cápsula de vidro logo abaixo da linha do cabeçalho ----------
 let toastT;
@@ -170,7 +179,7 @@ const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 export const popOpen = () => pops.length > 0;
 export function closeTopPop() { const p = pops[pops.length - 1]; if (!p) return false; p.close(); return true; }
-export function openPop({ anchor, title, text = '', actions = [], options = null, onPick = null, input = null, morph = false, onClose = null, noTitle = false }) {
+export function openPop({ anchor, title, text = '', actions = [], options = null, onPick = null, input = null, morph = false, onClose = null, noTitle = false, multi = null }) {
   closeTopPop();
   // morph: nasce do botão também no celular (o menu dos três pontinhos do cabeçalho, como no Audiobook Player)
   const mobile = (isMobile() && !morph) || !anchor || !anchor.isConnected;
@@ -181,13 +190,17 @@ export function openPop({ anchor, title, text = '', actions = [], options = null
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1; el.setAttribute('aria-label', title);
   // Um pop-up pode virar outro (uma ação com "next"): o conteúdo troca no mesmo lugar e o segundo ganha a seta de
   // voltar, como nos outros apps. A pilha guarda cada etapa.
-  const stack = [{ title, text, actions, options, onPick, input, noTitle }];
+  // multi: escolher vários da lista no mesmo pop-up ({ max, label: n => texto do botão, onDone: valores => {} });
+  // o botão de confirmar só liga com a quantidade certa
+  const stack = [{ title, text, actions, options, onPick, input, noTitle, multi }];
+  if (multi) multi.picked = options.filter(o => o.selected).map(o => o.value);
   const cur = () => stack[stack.length - 1];
   const bare = c => c.options && (!c.title || c.noTitle) && stack.length < 2 && !c.text;
+  const sel = (c, o) => (c.multi ? c.multi.picked.includes(o.value) : o.selected);
   const inner = c => `${bare(c) ? '' : `<div class="pop-head${stack.length > 1 ? ' has-back' : ''}">`}${stack.length > 1 ? `<button type="button" class="btn pop-backbtn" data-popback aria-label="Voltar para ${esc(stack[stack.length - 2].title)}">${I.back}<span>${esc(stack[stack.length - 2].title || 'Voltar')}</span></button>` : ''}${c.title && !c.noTitle ? `<h4>${esc(c.title)}</h4>` : ''}${stack.length > 1 ? '<span aria-hidden="true"></span>' : ''}${bare(c) ? '' : '</div>'}${c.text ? `<p>${esc(c.text)}</p>` : ''}
-    ${c.options ? `<div class="pop-list" role="listbox" aria-label="${esc(c.title)}">${c.options.map((o, i) => `<button type="button" role="option" aria-selected="${o.selected ? 'true' : 'false'}" class="pop-opt${o.selected ? ' on' : ''}" data-opt="${i}"><i class="po-ic">${o.icon || optIcon(o.value, o.label)}</i><span>${esc(o.label)}${o.sub ? `<small class="po-sub">${esc(o.sub)}</small>` : ''}</span>${o.next ? `${o.value_label ? `<span class="po-val">${esc(o.value_label)}</span>` : ''}<i class="po-go">${I.next}</i>` : o.selected ? CHECK : ''}</button>`).join('')}</div>` : ''}
+    ${c.options ? `<div class="pop-list" role="listbox" aria-label="${esc(c.title)}">${c.options.map((o, i) => `<button type="button" role="option" aria-selected="${sel(c, o) ? 'true' : 'false'}" class="pop-opt${sel(c, o) ? ' on' : ''}" data-opt="${i}"><i class="po-ic">${o.icon || optIcon(o.value, o.label)}</i><span>${esc(o.label)}${o.sub ? `<small class="po-sub">${esc(o.sub)}</small>` : ''}</span>${o.next ? `${o.value_label ? `<span class="po-val">${esc(o.value_label)}</span>` : ''}<i class="po-go">${I.next}</i>` : sel(c, o) ? CHECK : ''}</button>`).join('')}</div>` : ''}
     ${c.input ? `<input class="f pop-input" value="${esc(c.input.value || '')}" placeholder="${esc(c.input.placeholder || '')}" aria-label="${esc(c.title)}">` : ''}
-    <div class="pop-acts">${(c.actions || []).map((a, i) => `<button class="btn ${a.cls || ''}" data-pop="${i}"><span class="bl">${esc(a.label)}</span>${a.next ? I.next : a.icon || ''}</button>`).join('')}</div>`;
+    <div class="pop-acts">${c.multi ? `<button class="btn accent ${c.multi.picked.length === c.multi.max ? '' : 'off'}" data-popmulti aria-disabled="${c.multi.picked.length !== c.multi.max}"><span class="bl">${esc(c.multi.label(c.multi.picked.length))}</span>${CHECK}</button>` : ''}${(c.actions || []).map((a, i) => `<button class="btn ${a.cls || ''}" data-pop="${i}"><span class="bl">${esc(a.label)}</span>${a.next ? I.next : a.icon || ''}</button>`).join('')}</div>`;
   el.innerHTML = `<div class="pop-in">${inner(cur())}</div>`; el.classList.toggle('bare', bare(cur()));
   // trocar de etapa: o pop-up continua preso ao botão de origem e muda de tamanho com mola (cresce ou encolhe um pouco),
   // enquanto o conteúdo novo entra deslizando
@@ -235,6 +248,11 @@ export function openPop({ anchor, title, text = '', actions = [], options = null
   el.addEventListener('click', e => {
     if (e.target.closest('[data-popback]')) { stack.pop(); paint('to-back'); return; }
     const c = cur();
+    if (c.multi && e.target.closest('[data-popmulti]')) { if (c.multi.picked.length === c.multi.max) { const v = [...c.multi.picked]; close(() => c.multi.onDone(v)); } return; }
+    if (c.multi && e.target.closest('[data-opt]')) { // marca e desmarca sem fechar; com uma vaga só, trocar a escolha
+      const i = +e.target.closest('[data-opt]').dataset.opt; const v = c.options[i].value; const m = c.multi;
+      if (m.picked.includes(v)) m.picked = m.picked.filter(x => x !== v); else if (m.max === 1) m.picked = [v]; else if (m.picked.length < m.max) m.picked = [...m.picked, v]; else return;
+      el.querySelector('.pop-in').innerHTML = inner(c); el.querySelector(`[data-opt="${i}"]`)?.focus({ preventScroll: true }); return; }
     const o = e.target.closest('[data-opt]'); if (o) { const op = c.options[+o.dataset.opt];
       if (op.next) { stack.push(typeof op.next === 'function' ? op.next() : op.next); paint('to-next'); return; }
       close(() => c.onPick?.(op.value)); return; }
