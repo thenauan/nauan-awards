@@ -111,6 +111,25 @@ export const akey = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036
 const ALIASES = DB_TMDB.aliases || {};
 const PEOPLE = Object.fromEntries(Object.entries({ ...(DB_TMDB.people || {}), ...PEOPLE_EXTRA }).map(([k, v]) => [akey(k), v]));
 export const peoplePhoto = name => PEOPLE[akey(name)] || null;
+// ---------- fotos dos filmes e das pessoas (Configurações → Fotos) ----------
+// Um arquivo JSON no Storage, apontado em settings.award.fotos.ref: { em, filmes: { "Título no app": { p: pôster, b: fundo } },
+// pessoas: { "Nome": foto } }. Vem do TMDB e o admin pode trocar qualquer uma. Vale sobre o banco gerado (data-tmdb.js).
+export const PHOTOS = { filmes: {}, pessoas: {}, manual: {} };
+const BASE_IMAGES = { ...IMAGES }; const BASE_PEOPLE = { ...PEOPLE };
+export function applyPhotos(map) {
+  PHOTOS.filmes = map?.filmes || {}; PHOTOS.pessoas = map?.pessoas || {}; PHOTOS.manual = map?.manual || {}; // manual: as trocadas à mão
+  Object.keys(IMAGES).forEach(k => delete IMAGES[k]); Object.assign(IMAGES, BASE_IMAGES);
+  Object.keys(PEOPLE).forEach(k => delete PEOPLE[k]); Object.assign(PEOPLE, BASE_PEOPLE);
+  for (const [t, f] of Object.entries(PHOTOS.filmes)) if (f?.p || f?.b) IMAGES[t] = { ...(IMAGES[t] || {}), ...(f.p ? { poster: f.p } : {}), ...(f.b ? { backdrop: f.b } : {}) };
+  for (const [n, u] of Object.entries(PHOTOS.pessoas)) if (u) PEOPLE[akey(n)] = u;
+}
+let photosRef = null;
+export async function loadPhotos(award) {
+  const ref = award?.fotos?.ref || '';
+  if (ref === photosRef) return; photosRef = ref;
+  if (!ref) return applyPhotos(null);
+  try { const { mediaText } = await import('./media.js'); applyPhotos(JSON.parse(await mediaText(ref))); } catch { photosRef = null; }
+}
 // a chave de um título: sem acento e sem maiúsculas; em outros alfabetos (japonês, coreano, árabe…), o próprio texto
 const fkey = s => akey(s) || String(s ?? '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
 export const canonFilm = t => ALIASES[fkey(t)] || t;
@@ -378,6 +397,7 @@ export function mergeCatalogs(cats) {
 }
 let loadedKey = null; const texts = new Map();
 export async function loadCatalog(award) {
+  await loadPhotos(award); // as fotos dos filmes e das pessoas vêm junto
   const { padrao, list } = bancosOf(award); const on = list.filter(b => b.on !== false && b.ref);
   const key = JSON.stringify([padrao, on.map(b => b.ref)]);
   if (key === loadedKey) return;

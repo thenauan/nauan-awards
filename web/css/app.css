@@ -1437,8 +1437,10 @@ html.lite .setup-nav{background:rgba(0,0,0,.55)}
 .cer-tx{display:flex;flex-direction:column;gap:3px;min-width:0}
 .cer-l{font:500 calc(12.5px*var(--fs))/1.2 var(--serif);color:var(--ink-3)}
 .cer-d{font:500 calc(15px*var(--fs))/1.3 var(--serif);color:var(--ink);overflow-wrap:anywhere}
-.home-links{justify-content:center;gap:4px;flex-wrap:nowrap;max-width:100%}
-.home-links>.btn{min-width:0;flex:0 1 auto}
+.home-links{justify-content:center;gap:10px;flex-wrap:nowrap;max-width:100%}
+.home-links>.btn{min-width:0;flex:0 1 auto;position:relative}
+/* ao crescer no hover, o botão fica por cima do vizinho em vez de ser coberto por ele */
+.home-links>.btn:hover,.home-links>.btn:focus-visible{z-index:1}
 @media (max-width:560px){.home-links>.btn{padding:0 11px;gap:6px;font-size:13px}.home-links>.btn svg{width:15px;height:15px}}
 .setup-sum li{align-items:center}
 .setup-sum li>svg{flex:none;width:20px;height:20px;color:var(--gold)}
@@ -1475,3 +1477,35 @@ html.lite .setup-nav{background:rgba(0,0,0,.55)}
 .fl-top .brand{font-size:20px}
 body:has(.demo-badge) .fl-foot{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 body:has(.flow) .demo-badge{bottom:calc(16px + env(safe-area-inset-bottom))}
+
+/* ===== Fotos dos filmes e das pessoas ===== */
+/* sem foto: a foto genérica, o ícone de filme ou de pessoa sobre o fundo da categoria */
+.poster.gen{color:rgba(28,18,6,.55)}.poster.gen svg{width:34%;height:auto;stroke-width:1.5}
+/* nas indicações: a foto pequena ao lado do texto, como num resultado de busca (pôster 2:3; pessoa redonda) */
+.nthumb{flex:none;width:30px;height:44px;border-radius:7px;background:var(--fill) center/cover no-repeat;display:grid;place-items:center;color:var(--ink-3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.nthumb.per{width:38px;height:38px;border-radius:50%}
+.nthumb.gen svg,.pchip .nthumb.gen svg{width:16px;height:16px;opacity:.75}
+.rrow{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.rrow .rt{min-width:0}
+.pchip.placed .nthumb{opacity:.6}
+@media (max-width:640px){.nthumb{width:28px;height:40px}.nthumb.per{width:36px;height:36px}}
+/* posição estreita (muitas colunas numa tela pequena): sem espaço para a foto, fica só o texto */
+.slot,.rslot{container-type:inline-size}
+@container (max-width:170px){.sbody>.nthumb,.rrow>.nthumb{display:none}}
+/* Configurações → Fotos: a busca, o filtro e a lista em grade (foto pequena e o nome) */
+.ph-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:14px 0}.ph-tools>.f{flex:1 1 240px;max-width:420px}
+.ph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:6px 0 12px}
+.ph-item{display:flex;align-items:center;gap:12px;min-width:0;padding:8px 10px;border:0;border-radius:16px;background:transparent;color:var(--ink);text-align:left;cursor:pointer;font:inherit;transition:background-color 200ms}
+@media (hover:hover){.ph-item:hover{background:var(--hover)}}
+.ph-t{display:flex;flex-direction:column;gap:1px;min-width:0}.ph-t b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ph-t small{font:500 13px var(--serif);color:var(--ink-3)}
+/* Nada sai dos cartões das indicações nem passa por cima dos botões: o cartão cresce até caber (a linha da grade
+   acompanha), o título fica em até 2 linhas e a legenda em até 2, com reticências; numa posição estreita, a letra diminui */
+@media (min-width:1024px){.slot{height:auto;min-height:clamp(112px,15vh,128px)}}
+.slot .mm,.slot .ms{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.slot .mm{-webkit-line-clamp:2}.slot .ms{-webkit-line-clamp:2}
+.shead .fav,.shead .unk{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container (max-width:170px){.slot .mm{font-size:13px}.slot .ms{font-size:12px;-webkit-line-clamp:1}.shead .fav{display:none}}
+/* cabeçalho sem espaço (fitHeader em ui.js): o voltar fica só com a setinha e o meio corta o que não cabe */
+.hleft.ico .back .bt{display:none}.hleft.ico .back{padding:0 12px}
+.hmid{overflow:hidden}.hmid h2,.hmid .hm-b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a foto por cima da genérica (que aparece se a foto não carregar) */
+.poster,.nthumb{position:relative;overflow:hidden}.pimg{position:absolute;inset:0;background:center/cover no-repeat;border-radius:inherit}

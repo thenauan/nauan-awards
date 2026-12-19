@@ -94,7 +94,30 @@ export function fadeEdges(el) {
 }
 // Desfoque do cabeçalho: surge no primeiro pixel de rolagem e chega ao máximo aos 28px; o título volta pequeno no centro
 let hcLast = {};
+// O cabeçalho tem três pedaços soltos (voltar à esquerda, título ou andamento no meio, botões à direita): eles nunca
+// se encostam. Faltando espaço, o rótulo do voltar encolhe com reticências (até ficar só a setinha) e depois o meio estreita.
+export function fitHeader(root) {
+  root.querySelectorAll('.hdr').forEach(h => {
+    const L = h.querySelector(':scope>.hleft'), M = h.querySelector(':scope>.hmid'), R = h.querySelector(':scope>.hact');
+    if (!M) return;
+    const on = e => !!e && e.offsetWidth > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const bt = L?.querySelector('.back .bt'); const gap = 12;
+    if (bt) { bt.style.maxWidth = ''; L.classList.remove('ico'); }
+    M.style.maxWidth = '';
+    let mr = M.getBoundingClientRect(); if (!mr.width) return;
+    if (on(L) && bt) {
+      const over = L.getBoundingClientRect().right + gap - mr.left;
+      if (over > 0) { const w = bt.offsetWidth - over; if (w >= 56) bt.style.maxWidth = w + 'px'; else L.classList.add('ico'); }
+    }
+    const lx = on(L) ? L.getBoundingClientRect().right : -1e9, rx = on(R) ? R.getBoundingClientRect().left : 1e9;
+    const c = mr.left + mr.width / 2; const half = Math.min(c - lx, rx - c) - gap;
+    if (half * 2 < mr.width) M.style.maxWidth = Math.max(0, Math.floor(half * 2)) + 'px';
+  });
+}
+let fitT = 0;
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => fitHeader(document), 80); });
 export function syncHeader(root, sc) {
+  fitHeader(root); clearTimeout(fitT); fitT = setTimeout(() => fitHeader(root), 420); // de novo quando o menu lateral termina de abrir ou fechar
   const hb = root.querySelector('.hblur'); if (hb) hb.style.setProperty('--hb', Math.max(0, Math.min(1, sc.scrollTop / 28)));
   // telas com menu: o título vai para o cabeçalho da área; telas sem menu: para o cabeçalho da página
   const st = sc.closest('.stage') || root;

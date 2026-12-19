@@ -128,6 +128,23 @@ export const HELP = [
     ],
   },
   {
+    id: 'fotos', t: 'Fotos', ic: 'image',
+    intro: 'Os pôsteres dos filmes e as fotos das pessoas aparecem na votação, no bolão, nos resultados, na apresentação e na divulgação. Sem foto, entra a foto genérica (o ícone de filme ou de pessoa).',
+    steps: [
+      ['Busque as fotos', 'Em Configurações → Fotos, "Buscar as que faltam" procura na Wikipédia todos os filmes e pessoas do banco de sugestões. Leva alguns minutos e pode ficar rodando enquanto você usa o painel.'],
+      ['Se quiser, use também o TMDB', '"Usar também o TMDB" pede a chave de um banco de filmes gratuito (themoviedb.org), que tem mais pôsteres. Com ela, as fotos vêm primeiro de lá e, sem achar, da Wikipédia. A chave fica só neste navegador.'],
+      ['Troque o que quiser', 'Toque num filme ou numa pessoa para enviar uma foto sua, buscar de novo ou voltar para a foto genérica. A foto que você enviou nunca é trocada por uma busca.'],
+    ],
+    feats: [
+      ['list', 'Nas indicações', 'As sugestões mostram a foto pequena ao lado do nome, só quando a maioria da categoria tem foto. Sem fotos, nenhuma aparece, nem a genérica.'],
+      ['image', 'Na votação e no bolão', 'Todos os indicados aparecem com foto: a genérica entra no lugar da que falta, e também se o endereço de uma foto parar de funcionar.'],
+    ],
+    faq: [
+      ['A Wikipédia pediu uma pausa. E agora?', 'O que já foi achado fica salvo. Espere alguns minutos e toque de novo em "Buscar as que faltam": ela continua de onde parou.'],
+      ['Uma foto veio errada.', 'Toque no nome e envie a foto certa, ou escolha a foto genérica.'],
+    ],
+  },
+  {
     id: 'planilhas', t: 'Planilhas e fontes da apuração', ic: 'grid',
     intro: 'Em Configurações → Planilhas ficam as fontes da apuração: o banco de dados e as planilhas de votos importadas, cada uma com a sua chave. As ligadas entram juntas na apuração, na Visão geral, nos finalistas e na apresentação ao vivo.',
     steps: [

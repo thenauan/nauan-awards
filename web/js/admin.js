@@ -25,6 +25,7 @@ import { isLite, setLite, liteRecommended } from './lite.js';
 import { warmMedia, mediaUrlsIn } from './offline.js';
 import { loadAll, nominations, stages, winners, bolaoBoard, ballots, planilhasOf, setWinPicks, winPick, TIE_KEY } from './results.js';
 import { initPhases, tabFases, tabBancadas, tabQuem, phasesClick, phasesChange, phaseAlerts } from './admin-phases.js';
+import { initPhotos, tabFotos, photosClick, photosInput } from './admin-photos.js';
 import { phaseList, phaseDates, phaseName, isExtra, XPHASES } from './award.js';
 import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError, flow } from './ui.js';
 
@@ -61,6 +62,7 @@ const PAGES = [
   ['cfg_quem', 'Quem vota', I.vote, 'Quem vota em cada fase e categoria.', 'config'],
   ['cfg_app', 'Este aparelho', I.tv, 'Idioma e versão leve. Vale só aqui.', 'config'],
   ['dados_banco', 'Banco de sugestões', I.film, 'O que aparece quando alguém digita.', 'config'],
+  ['dados_fotos', 'Fotos', I.image, 'Pôsteres dos filmes e fotos das pessoas.', 'config'],
   ['dados_planilhas', 'Planilhas', I.download, 'Exportar os dados ou importar uma planilha.', 'config'],
   ['seguranca', 'Cópias de segurança', I.lock, 'Baixar ou restaurar os dados.', 'config'],
   ['cer_conteudo', 'Conteúdo', I.image, 'Textos, fotos e vídeos de cada indicado.', 'cerimonia'],
@@ -77,7 +79,7 @@ const PAGES = [
   ['ajuda_t', 'Tópico', I.book, '', 'ajuda'],
 ];
 const DYN = { cer_cat: () => CATS[A.cer.cat]?.n, votos_cat: () => CATS[A.filterCat]?.n, ap_fase: () => PH[A.phase], dv_sec: () => PSECS.find(x => x[0] === promoSec())?.[1], ajuda_t: () => helpTopic()?.t };
-const HUB_SECS = { config: [['Edição', ['cfg_edicao', 'cfg_festa', 'cfg_look']], ['Votação', ['cfg_fases', 'cfg_bancadas', 'cfg_quem']], ['Premiação', ['aw_ident', 'aw_cats', 'aw_adm']], ['Dados', ['dados_banco', 'dados_planilhas', 'seguranca']], ['App', ['cfg_app']]],
+const HUB_SECS = { config: [['Edição', ['cfg_edicao', 'cfg_festa', 'cfg_look']], ['Votação', ['cfg_fases', 'cfg_bancadas', 'cfg_quem']], ['Premiação', ['aw_ident', 'aw_cats', 'aw_adm']], ['Dados', ['dados_banco', 'dados_fotos', 'dados_planilhas', 'seguranca']], ['App', ['cfg_app']]],
   cerimonia: [['', ['cer_conteudo', 'aw_ordem', 'aw_esp', 'aw_perf', 'aw_som', 'aw_auto']]] };
 const pageOf = t => PAGES.find(p => p[0] === t);
 const ALL_TABS = [...TABS, ...FOOT_TABS, ...PAGES];
@@ -199,6 +201,7 @@ const sideOpen = () => A.side || !isMobile();
 installScroll(el);
 initAwardTab({ A, el, render: () => render(), refresh: () => refresh() });
 initPhases({ A, render: () => render(), refresh: () => refresh(), hb: (...x) => hb(...x), saveAwardPart: p => saveAwardPart(p) });
+initPhotos({ A, render: () => render(), hb: (...x) => hb(...x), seg: (...x) => seg(...x), saveAwardPart: p => saveAwardPart(p) });
 
 // Refaz a apuração (inclusive as rodadas de Melhor Filme). Com uma planilha importada, usa os dados dela.
 async function refresh() {
@@ -1497,7 +1500,7 @@ function render() {
   let body = AW[A.tab] ? (setTimeout(() => hydrateAward(el), 0), tabPremiacao(AW[A.tab], A.tab === 'aw_som' ? voicePanel() : '').replace(/<div class="row aw-save">[\s\S]*?<\/button>\s*<button[\s\S]*?<\/button><\/div>/, ''))
     : { geral: tabGeral, apuracao: tabApCards, ap_fase: tabApuracao, votantes: tabVotantes, votos: tabVotosCards, votos_cat: tabVotos, cer_cat: tabCer, config: () => tabCards('config'), cerimonia: () => tabCards('cerimonia'), cer_conteudo: tabCerCards, ...Object.fromEntries([...GROUPS, ...FOOT_GROUPS].map(g => [HUB(g[0]), tabHub])),
       cfg_fases: tabFases, cfg_bancadas: tabBancadas, cfg_quem: tabQuem,
-      cfg_edicao: () => tabConfig('edicao'), cfg_festa: () => tabConfig('festa'), cfg_look: () => tabConfig('look'), cfg_app: devPanel, dados_banco: bancoPanel, dados_planilhas: tabPlanilhas,
+      cfg_edicao: () => tabConfig('edicao'), cfg_festa: () => tabConfig('festa'), cfg_look: () => tabConfig('look'), cfg_app: devPanel, dados_banco: bancoPanel, dados_fotos: tabFotos, dados_planilhas: tabPlanilhas,
       finalistas: tabFinalistas, divulgacao: tabDvCards, dv_sec: tabPromo, seguranca: tabSafe, ajuda: tabHelp, ajuda_t: tabHelpTopic }[A.tab]();
   const grpChanged = groupOf(lastTab || '')?.[0] !== groupOf(A.tab)[0];
   const changed = grpChanged; lastTab = A.tab;
@@ -1697,6 +1700,7 @@ el.addEventListener('click', async e => {
     }
     if (a.startsWith('aw') || a.startsWith('adm')) { if (await awardClick(a, b)) return; }
     if (a.startsWith('fx')) { if (await phasesClick(a, b)) return; }
+    if (a.startsWith('ph')) { if (await photosClick(a, b)) return; }
     if (a === 'signup') {
       const em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value;
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return vLogin('Digite um e-mail válido.', 'criar');
@@ -1968,6 +1972,7 @@ el.addEventListener('click', async e => {
     if (a === 'xlsx') return exportXlsx();
   } catch (err) { toast(err.message || 'Erro.'); }
 });
+el.addEventListener('input', e => photosInput(e.target)); // a busca em Configurações → Fotos
 el.addEventListener('change', async e => {
   const a = e.target.dataset.a;
   if (e.target.dataset.fxcat) { await phasesChange(e.target); return; }

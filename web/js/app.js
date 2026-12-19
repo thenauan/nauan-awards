@@ -1,5 +1,5 @@
 // ===== Nauan Awards · site de indicações, votação e bolão =====
-import { CATS, ORDER, POOLS, rulesFor, IMAGES, META, canonical, sortNominees, searchKeys, peoplePhoto, ELIGIBILITY, describe, listOf, poolOf, titlesOf, loadCatalog } from './data.js';
+import { CATS, ORDER, POOLS, rulesFor, IMAGES, PHOTOS, META, canonical, sortNominees, searchKeys, peoplePhoto, ELIGIBILITY, describe, listOf, poolOf, titlesOf, loadCatalog } from './data.js';
 import { AWARD, applyAward, applyRememberedAward, isPair, isPerson, isRank, maxIn, finCount, principal, applyPhases, applyRememberedPhases, isExtra, phaseName, phaseList, phaseDates } from './award.js';
 // as obrigatórias da fase (pelas regras da premiação), para o texto da lista de categorias
 const reqText = () => { const r = order().filter(isReq).map(k => CATS[k].n); return r.length ? `Só ${r.length > 1 ? r.slice(0, -1).join(', ') + ' e ' + r.at(-1) + ' são obrigatórias' : r[0] + ' é obrigatória'}. ` : ''; };
@@ -57,10 +57,31 @@ const maxOf = k => (isExtra(S.phase) && S.plist?.[k]?.length ? Math.min(maxIn(k,
 const finals = k => sortNominees(k, S.finals[k] && S.finals[k].length ? S.finals[k] : poolOf(k).slice(0, finCount(k))); // ordem alfabética: sobrenome, país ou título (sortNominees)
 const rankNow = k => isRank(k) && S.phase === 'win';
 const reqMsg = k => (indLike() ? `${CATS[k].n} é obrigatória: indique pelo menos 1.` : `${CATS[k].n} é obrigatória.`);
-const poster = t => IMAGES[t]?.poster ? `background-image:url('${esc(IMAGES[t].poster)}')` : `background:${tileFor(t)}`;
 // a capa de cada indicado: a definida no painel (a capa da votação ou, sem ela, a foto do oval); sem nenhuma, o pôster do banco
 const capa = (k, v) => S.capas?.[k + '|' + v];
-const cover = (k, v, t) => capa(k, v) ? `background-image:url('${esc(capa(k, v))}')` : poster(t);
+// a foto de um nome: a capa do painel; senão a da pessoa (nas categorias de pessoa) ou o pôster do filme; '' sem nenhuma
+function photoOf(k, v) {
+  const p = split(v); const film = isPair(k) ? p.sub : v;
+  return capa(k, v) || (isPerson(k) ? peoplePhoto(p.main) || '' : '') || IMAGES[film]?.poster || '';
+}
+// sem foto: a foto genérica (o ícone de filme ou de pessoa sobre o fundo da categoria)
+const genIc = k => (isPerson(k) ? I.user : I.film);
+// a genérica fica sempre por baixo: se a foto não carregar (endereço que saiu do ar), ela aparece no lugar
+const pimg = u => (u ? `<i class="pimg" style="background-image:url('${esc(u)}')"></i>` : '');
+const coverHtml = (k, v, cls = '') => `<span class="poster gen ${cls}" style="background:${tileFor(split(v).main)}">${genIc(k)}${pimg(photoOf(k, v))}</span>`;
+// nas indicações: a foto pequena ao lado do texto, como num resultado de busca
+// nas indicações, só quando a maioria da categoria tem foto (sem fotos, ou quase, nenhuma aparece, nem a genérica);
+// na votação e no bolão, sempre: a genérica no lugar da que falta
+const thumbCache = new Map();
+function thumbsOn(k) {
+  if (S.phase !== 'ind') return true;
+  const ver = Object.keys(PHOTOS.filmes).length + '|' + Object.keys(PHOTOS.pessoas).length + '|' + Object.keys(S.capas || {}).length;
+  const key = k + '|' + ver; if (thumbCache.has(key)) return thumbCache.get(key);
+  const list = (isPick(k) ? pickOpts(k) : poolOf(k)).slice(0, 400);
+  const on = list.length > 0 && list.filter(v => photoOf(k, v)).length / list.length >= 0.5;
+  thumbCache.set(key, on); return on;
+}
+const thumb = (k, v) => (thumbsOn(k) ? `<span class="nthumb gen ${isPerson(k) ? 'per' : ''}" aria-hidden="true">${genIc(k)}${pimg(photoOf(k, v))}</span>` : '');
 async function loadCovers(map) {
   const out = {}; await Promise.all(Object.entries(map || {}).map(async ([key, ref]) => { const u = await mediaUrl(ref).catch(() => ''); if (u) out[key] = u; })); S.capas = out;
 }
@@ -640,7 +661,7 @@ function slotsHtml(k) {
     const p = split(v); const unknown = !poolOf(k).some(x => norm(x) === norm(v));
     h += `<div class="sw ${i % 5 === 4 ? 'right' : ''}"><div class="slot"><div class="shead"><span class="num">${i + 1}º</span>${i === 0 ? '<span class="fav">Favorito</span>' : ''}${unknown ? '<span class="unk">Para revisão</span>' : ''}
       <span class="sacts">${i > 0 ? `<button class="mini" data-act="up" data-i="${i}" aria-label="Mover ${esc(p.main)} para a frente">${isMobile() ? I.up : I.left}</button>` : ''}<button class="mini" data-act="rm" data-i="${i}" aria-label="Remover ${esc(p.main)}">${I.x}</button></span></div>
-      <div class="sbody"><span class="mtxt"><span class="mm">${esc(p.main)}</span><span class="ms">${esc(describe(k, v))}</span></span></div></div></div>`;
+      <div class="sbody">${thumb(k, v)}<span class="mtxt"><span class="mm">${esc(p.main)}</span><span class="ms">${esc(describe(k, v))}</span></span></div></div></div>`;
   });
   for (let i = list.length; i < max; i++) {
     if (i === list.length) h += `<div class="sw ${i % 5 === 4 ? 'right' : ''}"><div class="slot live"><div class="shead"><span class="num">${i + 1}º</span>${i === 0 ? '<span class="fav">Favorito</span>' : ''}</div>
@@ -656,13 +677,13 @@ function pickHtml(k) {
   for (let i = 0; i < max; i++) {
     const t = list[i]; const active = i === list.length;
     slots += `<div class="rslot ${t ? 'filled' : (active ? 'active' : 'empty')}"><span class="rnum">${i + 1}º</span>${t
-      ? `<span class="rt">${esc(t)}${describe(k, t) ? `<small>${esc(describe(k, t))}</small>` : ''}</span>${slotActs(t, i, 'rm')}`
+      ? `<span class="rrow">${thumb(k, t)}<span class="rt">${esc(t)}${describe(k, t) ? `<small>${esc(describe(k, t))}</small>` : ''}</span></span>${slotActs(t, i, 'rm')}`
       : `<span class="rph">${active ? (i === 0 ? 'Seu favorito' : 'Escolha') : ''}</span>`}</div>`;
   }
   const opts = pickOpts(k).map(v => { const at = list.findIndex(x => norm(x) === norm(v)); const d = describe(k, v);
     return at >= 0
-      ? `<div class="pchip placed"><span class="pn">${at + 1}º</span><span class="pt"><b>${esc(v)}</b><small>na sua lista</small></span></div>`
-      : `<button class="pchip ${list.length >= max ? 'off' : ''}" data-act="pchip" data-v="${esc(v)}" aria-label="Colocar ${esc(v)} em ${list.length + 1}º lugar"><span class="pt"><b>${esc(v)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></button>`; }).join('');
+      ? `<div class="pchip placed">${thumb(k, v)}<span class="pn">${at + 1}º</span><span class="pt"><b>${esc(v)}</b><small>na sua lista</small></span></div>`
+      : `<button class="pchip ${list.length >= max ? 'off' : ''}" data-act="pchip" data-v="${esc(v)}" aria-label="Colocar ${esc(v)} em ${list.length + 1}º lugar">${thumb(k, v)}<span class="pt"><b>${esc(v)}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></button>`; }).join('');
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:16px"><div class="grid10">${slots}</div>
     <div class="label">${pickOpts(k).length} ${isExtra(S.phase) ? 'na lista' : 'pré-selecionados'}</div><div class="plist">${opts}</div></div>`;
 }
@@ -693,7 +714,7 @@ function sugsHtml(k) {
   const sg = suggest(poolOf(k), q, vals(k), x => searchKeys(k, x)); const needsDash = CATS[k].f.includes(' - ');
   let h = sg.approx ? '<div class="ptitle">Você quis dizer</div>' : '';
   h += sg.list.map((o, i) => { const p = split(o.x); const alt = altTitles(k, o.x); const sub = sugSub(k, o.x);
-    return `<button class="sug ${i === S.sel ? 'hi' : ''}" role="option" data-act="sug" data-v="${esc(o.x)}"><span class="mtxt"><span class="mm">${esc(p.main)}</span>${alt ? `<span class="ms alt">${alt}</span>` : ''}${sub ? `<span class="ms">${esc(sub)}</span>` : ''}</span></button>`; }).join('');
+    return `<button class="sug ${i === S.sel ? 'hi' : ''}" role="option" data-act="sug" data-v="${esc(o.x)}">${thumb(k, o.x)}<span class="mtxt"><span class="mm">${esc(p.main)}</span>${alt ? `<span class="ms alt">${alt}</span>` : ''}${sub ? `<span class="ms">${esc(sub)}</span>` : ''}</span></button>`; }).join('');
   return h;
 }
 function updateSugs() {
@@ -713,7 +734,7 @@ function closeSugs() {
 // Indicados (cards como os de audiobook do player: capa arredondada e o nome embaixo, sem placa)
 function choicesHtml(k) {
   const sw = S.phase === 'bolao' ? 'Sua aposta' : 'Seu voto';
-  return `<div class="wrap grid5 choices">${finals(k).map(v => { const p = split(v); const sel = vals(k)[0] === v; return `<button class="card ${sel ? 'sel' : ''}" aria-pressed="${sel}" data-act="pick" data-v="${esc(v)}"><span class="pwrap"><span class="poster" style="${cover(k, v, p.sub || p.main)}">${capa(k, v) ? '' : esc(initials(p.main))}</span><span class="selmark" aria-label="${sw}">${I.checkBold}</span></span><span class="ct">${esc(p.main)}</span><span class="cs">${esc(describe(k, v))}</span></button>`; }).join('')}</div>`;
+  return `<div class="wrap grid5 choices">${finals(k).map(v => { const p = split(v); const sel = vals(k)[0] === v; return `<button class="card ${sel ? 'sel' : ''}" aria-pressed="${sel}" data-act="pick" data-v="${esc(v)}"><span class="pwrap">${coverHtml(k, v)}<span class="selmark" aria-label="${sw}">${I.checkBold}</span></span><span class="ct">${esc(p.main)}</span><span class="cs">${esc(describe(k, v))}</span></button>`; }).join('')}</div>`;
 }
 // Botões de cada posição preenchida, sempre visíveis: subir uma posição (a partir da 2ª) e tirar
 function slotActs(t, i, rm) {
@@ -726,7 +747,7 @@ function rankHtml(k) {
     slots += `<div class="rslot ${t ? 'filled' : (active ? 'active' : 'empty')}"><span class="rnum">${i + 1}º</span>${t ? `<span class="rt">${esc(t)}</span>${slotActs(t, i, 'rrm')}` : `<span class="rph">${active ? (i === 0 ? 'Seu favorito' : 'Escolha') : ''}</span>`}</div>`;
   }
   const films = finals(k).map(v => { const at = r.indexOf(v); return at < 0
-    ? `<button class="card" data-act="radd" data-v="${esc(v)}" aria-label="Colocar ${esc(v)} em ${r.length + 1}º lugar"><span class="pwrap"><span class="poster small" style="${cover(k, v, v)}">${capa(k, v) ? '' : esc(initials(v))}</span></span><span class="ct">${esc(v)}</span><span class="cs">${esc(describe(k, v))}</span></button>`
+    ? `<button class="card" data-act="radd" data-v="${esc(v)}" aria-label="Colocar ${esc(v)} em ${r.length + 1}º lugar"><span class="pwrap">${coverHtml(k, v, 'small')}</span><span class="ct">${esc(v)}</span><span class="cs">${esc(describe(k, v))}</span></button>`
     : `<div class="placed"><b>${at + 1}º</b>no ranking</div>`; }).join('');
   return `<div class="wrap" style="display:flex;flex-direction:column;gap:16px"><div class="grid10">${slots}</div><div class="grid10 films">${films}</div></div>`;
 }
@@ -946,7 +967,7 @@ setInterval(() => {
     if (!AMOSTRA) applyTheme(S.settings?.theme); // o tema da edição (cores, cor dos textos e fonte)
     applyPhases(S.settings?.phases); // as fases novas (pré-listas), antes da premiação: as categorias dizem em quais estão
     applyAward(S.settings?.award); document.title = AWARD.nome; // a premiação: nome, marca, categorias e regras
-    loadCatalog(S.settings?.award); // o banco de filmes e pessoas enviado pelo admin (sem ele, o padrão)
+    loadCatalog(S.settings?.award).then(() => { if (Object.keys(PHOTOS.filmes).length || Object.keys(PHOTOS.pessoas).length) render(); }); // o banco de filmes e pessoas enviado pelo admin (sem ele, o padrão), com as fotos
     await loadCovers(S.settings?.award?.capas); // as capas dos indicados escolhidas no painel
     S.clockOffset = Date.parse(S.settings.now) - Date.now(); // relógio do servidor
     computePhase();
