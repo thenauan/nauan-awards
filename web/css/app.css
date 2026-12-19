@@ -1509,3 +1509,6 @@ body:has(.flow) .demo-badge{bottom:calc(16px + env(safe-area-inset-bottom))}
 .hmid{overflow:hidden}.hmid h2,.hmid .hm-b{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* a foto por cima da genérica (que aparece se a foto não carregar) */
 .poster,.nthumb{position:relative;overflow:hidden}.pimg{position:absolute;inset:0;background:center/cover no-repeat;border-radius:inherit}
+/* tela inicial: o idioma fica sozinho no canto de cima, longe do acesso do administrador */
+.home-lang{position:fixed;top:calc(18px + env(safe-area-inset-top,0px));right:calc(18px + env(safe-area-inset-right,0px));z-index:5}
+@media (max-width:560px){.home-lang{top:calc(12px + env(safe-area-inset-top,0px));right:12px}.home-lang>.btn{padding:0 11px;gap:6px;font-size:13px}.home-lang>.btn svg{width:15px;height:15px}}

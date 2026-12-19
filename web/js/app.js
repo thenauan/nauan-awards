@@ -494,7 +494,8 @@ function vWelcome() {
     ${cd ? `<p class="hint">${label}</p><div class="cd" id="cd">${cd.map(([v, u]) => `<div class="cdb"><span class="cdn">${v}</span><span class="cdu">${u}</span></div>`).join('')}</div>` : ''}
     ${cerCard(s)}
     <p class="p" style="max-width:460px">${esc(s.notices)}</p>
-    <div class="row home-links"><a class="btn adm-link" href="admin.html">${I.lock}<span class="bl">Acesso do administrador</span></a>${langBtn()}</div>` , wide: 'style="max-width:560px;gap:22px"' });
+    <div class="row home-links"><a class="btn adm-link" href="admin.html">${I.lock}<span class="bl">Acesso do administrador</span></a></div>
+    <div class="home-lang">${langBtn()}</div>` , wide: 'style="max-width:560px;gap:22px"' });
 }
 function vEmail() {
   return solo({ title: 'Entrar', primary: { act: 'email', label: 'Continuar', icon: I.next },

@@ -12,7 +12,7 @@ const NOTES = {
     'Configurações → Fotos busca as fotos na Wikipédia, sem precisar de chave. Com a chave do TMDB (opcional), vêm primeiro de lá. Dá para trocar qualquer uma por uma foto sua',
     'Nas indicações, as sugestões mostram a foto pequena ao lado do nome, só quando a maioria da categoria tem foto',
     'Nada mais sai das caixas nem fica por cima de botão: os nomes longos diminuem ou são resumidos para caber, inclusive no botão de voltar do topo',
-    'Na tela inicial, os botões de acesso do administrador e de idioma não se sobrepõem mais ao passar o mouse',
+    'Na tela inicial, o botão de idioma fica sozinho no canto de cima, separado do acesso do administrador',
   ],
   '2026.12.17': [
     'Fases novas, como uma pré-lista entre as Indicações e a Votação: Configurações → Fases. A lista de cada categoria sai da apuração das indicações, e da apuração da pré-lista saem os finalistas',
