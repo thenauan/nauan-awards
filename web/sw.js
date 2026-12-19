@@ -4,7 +4,7 @@
 // - Fotos, vídeos e áudios (Storage do Supabase e fotos do TMDB): guardados na primeira vez e servidos daqui
 //   (o painel pede para guardar todos os da apresentação enquanto há internet).
 // Os votos e os dados nunca passam por aqui: vão direto ao servidor (a cópia offline do painel fica no IndexedDB).
-const CACHE = 'nauan-awards-v21';
+const CACHE = 'nauan-awards-v22';
 const MEDIA = 'na-media';
 // todos os arquivos do site (o gerar-versao-limpa avisa se faltar algum)
 const ASSETS = [

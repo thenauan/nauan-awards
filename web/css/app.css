@@ -246,7 +246,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .hmid{position:absolute;left:50%;top:var(--hdr-top);height:36px;transform:translateX(-50%);display:grid;place-items:center;pointer-events:none}
 .hm-a,.hm-b{grid-area:1/1;display:flex;align-items:center;gap:16px;white-space:nowrap;transition:opacity 200ms ease-out,transform var(--sp-ui-d) var(--sp-ui)}
 .hm-b{position:relative;opacity:0;transform:translateY(7px) scale(.96);max-width:50vw}
-.hm-b::before{content:'';position:absolute;inset:-8px -24px;background:rgba(0,0,0,.5);border-radius:999px;filter:blur(24px);z-index:-1}
+/* o título que aparece ao rolar fica direto sobre o desfoque do topo, sem destaque de fundo (só a sombra do texto) */
 .hm-b h2{margin:0;font:700 19px/1.2 var(--serif);overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 14px rgba(0,0,0,.7)}
 /* O título volta pequeno no centro do cabeçalho quando o título grande sai da tela (telas com e sem menu) */
 .stage.scrolled .hm-a{opacity:0;transform:translateY(-5px) scale(.96)}
