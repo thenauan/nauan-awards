@@ -341,3 +341,5 @@ html.lite .cbtn{background:rgba(40,30,22,.92)}
 html.lite .splash :is(.s1,.s2),html.lite .halo,html.lite .sp-in,html.lite .sheen,html.lite .on .sheen,html.lite .capw::before,html.lite .vframe::before{animation:none!important}
 html.lite .sheen{background:none!important;color:var(--gold-2)!important}
 html.lite .fx *,html.lite .shine *{animation:none!important}
+/* espaço para o acento das maiúsculas (Ã, É, Ç…) não encostar na marca logo acima */
+.allhead .cname,.top .tcat{padding-top:.18em}
