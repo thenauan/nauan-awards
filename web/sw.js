@@ -4,7 +4,7 @@
 // - Fotos, vídeos e áudios (Storage do Supabase e fotos do TMDB): guardados na primeira vez e servidos daqui
 //   (o painel pede para guardar todos os da apresentação enquanto há internet).
 // Os votos e os dados nunca passam por aqui: vão direto ao servidor (a cópia offline do painel fica no IndexedDB).
-const CACHE = 'nauan-awards-v22';
+const CACHE = 'nauan-awards-v23';
 const MEDIA = 'na-media';
 // todos os arquivos do site (o gerar-versao-limpa avisa se faltar algum)
 const ASSETS = [
@@ -16,7 +16,7 @@ const ASSETS = [
   'fonts/Raleway-latin-14.woff2', 'fonts/Raleway-latin-ext-13.woff2',
   'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'js/admin-award.js', 'js/admin-phases.js', 'js/admin-photos.js', 'js/rules.js', 'js/admin.js', 'js/api.js', 'js/app.js', 'js/appicon.js', 'js/award.js', 'js/catalog-default.js', 'js/catalog.js', 'js/cerdata.js',
-  'js/ceremony.js', 'js/config.js', 'js/crop.js', 'js/data-tmdb.js', 'js/data.js', 'js/envelope.js', 'js/guard.js', 'js/icons.js', 'js/media.js',
+  'js/ceremony.js', 'js/config.js', 'js/crop.js', 'js/data-tmdb.js', 'js/data.js', 'js/envelope.js', 'js/guard.js', 'js/icons.js', 'js/media.js', 'js/loud.js',
   'js/i18n.js', 'js/en.js', 'js/lite.js', 'js/clip.js', 'js/mock.js', 'js/novidades.js', 'js/offline.js', 'js/paste.js', 'js/photos.js', 'js/presets.js', 'js/promo.js', 'js/results.js', 'js/setup.js',
   'js/share.js', 'js/tally.js', 'js/theme.js', 'js/trim.js', 'js/tutorial.js', 'js/ui.js', 'js/util.js',
   'vendor/supabase.js', 'vendor/xlsx.mjs', 'vendor/mp4box.all.min.js', 'vendor/mp4-muxer.mjs',

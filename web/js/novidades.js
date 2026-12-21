@@ -14,6 +14,7 @@ const NOTES = {
     'Nada mais sai das caixas nem fica por cima de botão: os nomes longos diminuem ou são resumidos para caber, inclusive no botão de voltar do topo',
     'Na tela inicial, o botão de idioma fica sozinho no canto de cima, separado do acesso do administrador',
     'Ao rolar a tela, o título do topo fica direto sobre o desfoque, sem destaque de fundo',
+    'Na apresentação, a narração, os vídeos e as músicas tocam todos na mesma altura: a narração não fica mais sumida perto das músicas, e o som do vídeo continua abaixando enquanto ela fala',
   ],
   '2026.12.17': [
     'Fases novas, como uma pré-lista entre as Indicações e a Votação: Configurações → Fases. A lista de cada categoria sai da apuração das indicações, e da apuração da pré-lista saem os finalistas',

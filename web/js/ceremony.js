@@ -13,6 +13,7 @@ import { I, AWARD_A, WORDMARK, FIGURE, MARK, markStrong } from './icons.js';
 import { AWARD, applyAward, applyRememberedAward, isFem, winWord, principal, isSong } from './award.js';
 import { nomineesOf, itemOf, rowsMap, CAT_KEY, BOLAO_KEY } from './cerdata.js';
 import { mediaUrl } from './media.js';
+import { medir, nivelar } from './loud.js';
 import { frameCss } from './trim.js';
 import { applyTheme, applyRememberedTheme } from './theme.js';
 import { POOLS } from './data.js';
@@ -206,7 +207,7 @@ let thenT = null, voiceT = null, voice = null;
 // indicados (a hora de abrir o envelope) fica quase muda, e volta quando o vencedor aparece.
 let bgm = null, bgmMuted = false, bgmLevel = 1, bgmFade = 0;
 // música ambiente: bem baixinha (o som dos vídeos, esse sim, toca alto)
-const BGM_BASE = () => (AWARD.musicaVol === 'medio' ? .13 : .065);
+const BGM_BASE = () => (AWARD.musicaVol === 'medio' ? .2 : .1);
 function bgmTo(level, ms = 900) {
   bgmLevel = level; if (!bgm) return;
   const target = bgmMuted ? 0 : BGM_BASE() * level; const from = bgm.volume; const t0 = performance.now();
@@ -216,8 +217,11 @@ function bgmTo(level, ms = 900) {
 }
 async function startMusic() {
   if (!AWARD.musica || AMOSTRA) return;
-  const u = await mediaUrl(AWARD.musica).catch(() => null); if (!u) return;
-  bgm = new Audio(u); bgm.loop = true; bgm.volume = 0;
+  let u = await mediaUrl(AWARD.musica).catch(() => null); if (!u) return;
+  // baixada inteira e medida, para tocar na mesma altura das narrações e dos vídeos
+  if (/^https?:/.test(u)) { try { u = URL.createObjectURL(await (await fetch(u)).blob()); } catch {} }
+  await medir(u);
+  bgm = new Audio(u); bgm.loop = true; bgm.volume = 0; nivelar(bgm);
   const tryPlay = () => bgm.play().then(() => { bgmTo(bgmLevel, 1600); removeEventListener('pointerdown', tryPlay); removeEventListener('keydown', tryPlay); }).catch(() => {});
   // o navegador só deixa tocar som depois de um clique ou tecla: na primeira interação a música entra
   addEventListener('pointerdown', tryPlay); addEventListener('keydown', tryPlay); tryPlay();
@@ -241,7 +245,7 @@ function vidVol(to, ms = 1100) {
 function playVoice(ref, at, fit = 0) {
   stopVoice(); const u = URLS.get(ref); if (!u || muted) return;
   voiceWait = true;
-  voiceT = setTimeout(() => { voiceWait = false; voice = new Audio(u);
+  voiceT = setTimeout(() => { voiceWait = false; voice = new Audio(u); nivelar(voice);
     // apresentação automática: a narração mais longa que o tempo da tela fala mais rápido para caber (até 2x)
     if (fit) { const vo = voice; vo.addEventListener('loadedmetadata', () => { const avail = fit - (at || 0) - 700, d = vo.duration * 1000; if (isFinite(d) && avail > 800 && d > avail) { vo.preservesPitch = true; vo.playbackRate = Math.min(2, d / avail); } }, { once: true }); } bgmTo(Math.min(bgmLevel, .45), 500); const me = voice;
     // terminou (ou não deu para tocar): a música volta e o som do vídeo sobe
@@ -305,7 +309,7 @@ function playVideo(el, st) {
   clearTimeout(vidT); const v = el.querySelector('video'); if (!v) return;
   const s0 = +v.dataset.s || 0, e0 = +v.dataset.e || 0;
   // com narração: o vídeo começa baixinho (ou mudo) e o som sobe quando ela termina
-  vidEl = v; v.muted = bgmMuted; v.volume = st.audio && URLS.get(st.audio) && !muted ? DUCK() : 1;
+  vidEl = v; nivelar(v); v.muted = bgmMuted; v.volume = st.audio && URLS.get(st.audio) && !muted ? DUCK() : 1;
   v.pause(); try { v.currentTime = s0; } catch {}
   if (s0 && v.readyState < 1) v.addEventListener('loadedmetadata', () => { try { v.currentTime = s0; } catch {} }, { once: true });
   // no fim do vídeo (ou do trecho) a apresentação passa sozinha para a próxima tela; se a narração ainda estiver
@@ -467,11 +471,14 @@ async function amostra() {
     }
     for (const r of list || []) if (r.category === BOLAO_KEY && r.promo?.photo) { refs.add(r.promo.photo); pics.add(r.promo.photo); }
     URLS = new Map(await Promise.all([...refs].map(async r => [r, await mediaUrl(r)])));
-    // vídeos: baixados inteiros antes de começar e tocados do próprio computador (sem travar no meio)
+    // vídeos e narrações: baixados inteiros antes de começar e tocados do próprio computador (sem travar no meio)
     slidesEl.innerHTML = '<div class="msg">Preparando os vídeos e as fotos…</div>';
-    await Promise.all([...refs].filter(r => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(r) && /^https?:/.test(URLS.get(r) || '')).map(async r => {
+    const sons = [...refs].filter(r => !pics.has(r));
+    await Promise.all(sons.filter(r => /^https?:/.test(URLS.get(r) || '')).map(async r => {
       try { const b = await (await fetch(URLS.get(r))).blob(); URLS.set(r, URL.createObjectURL(b)); } catch {}
     }));
+    // cada narração e vídeo é medido para todos tocarem na mesma altura (a narração não fica sumida perto das músicas)
+    for (let i = 0; i < sons.length; i += 4) await Promise.all(sons.slice(i, i + 4).map(r => medir(URLS.get(r))));
     // fotos já baixadas antes de começar, para nada aparecer pela metade no telão (os vídeos carregam nas telas deles)
     await Promise.all([...pics].map(r => URLS.get(r)).filter(Boolean).map(u => new Promise(res => { const i = new Image(); i.onload = i.onerror = res; i.src = u; setTimeout(res, 4000); })));
     build(data, rows); stage.focus(); startMusic();
