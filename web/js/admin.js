@@ -5,7 +5,7 @@ import { sb, allowNewPin, DEMO_ENABLED, DEMO, CONFIGURED, enterDemo } from './ap
 import { CATS, ORDER, POOLS, canonical, akey, CEREMONY_ORDER, RECORD, CATALOG as BANCO, catalogRaw, loadCatalog, bancosOf } from './data.js';
 import { CATALOG_DEFAULT } from './catalog-default.js';
 import { readCatalogFile } from './catalog.js';
-import { nomineesOf, itemOf, rowsMap, CAT_KEY, WIN_KEY, WIN_AFTER_KEY, BOLAO_KEY, FILM_KEY, FILM_MEDIA, filmShare, VOICES, voiceInfo } from './cerdata.js';
+import { nomineesOf, itemOf, rowsMap, CAT_KEY, WIN_KEY, WIN_AFTER_KEY, BOLAO_KEY, FILM_KEY, FILM_MEDIA, filmShare, VOICES, voiceInfo, winnerSpeech, catSpeech } from './cerdata.js';
 import { mediaUrl, putMedia, delMedia, mediaBlob, shrinkImage } from './media.js';
 import { trimVideo, trimText, frameCss } from './trim.js';
 import { clipVideo } from './clip.js';
@@ -419,12 +419,17 @@ function tabGeral() {
   }
   // o que falta preparar
   const fin = ORDER.win.filter(k => d.finalists.some(f => f.category === k)).length;
-  const cer = CEREMONY_ORDER.map(k => [CAT_KEY, ...nomineesOf(d, A.noms, k)].map(v => itemOf(A.cer.rows, k, v))).flat();
+  const cer = CEREMONY_ORDER.map(k => [
+    ...(AWARD.narrarCategoria ? [CAT_KEY] : []),
+    ...(AWARD.narrar ? nomineesOf(d, A.noms, k) : []),
+    ...(AWARD.narrarAnuncio ? [WIN_KEY] : []),
+    ...(AWARD.narrarTelaVencedor ? [WIN_AFTER_KEY] : []),
+  ].map(v => itemOf(A.cer.rows, k, v))).flat();
   const voices = cer.filter(i => i.audio).length; const vids = CEREMONY_ORDER.filter(k => itemOf(A.cer.rows, k, CAT_KEY).video).length;
   const check = [
     [phaseList().every(x => st[x].st !== 'none'), XPHASES.length ? 'Datas de todas as fases' : 'Datas das três fases', XPHASES.some(f => st[f.code].st === 'none') ? 'cfg_fases' : 'cfg_edicao'],
     [fin === ORDER.win.length, `Finalistas publicados: ${fin} de ${ORDER.win.length} categorias`, 'finalistas'],
-    [voices === cer.length && cer.length > 0, `Narrações prontas: ${voices} de ${cer.length}`, 'cerimonia'],
+    [cer.length ? voices === cer.length : null, cer.length ? `Narrações prontas: ${voices} de ${cer.length}` : 'Narrações desligadas (apresentação ao vivo)', cer.length ? 'cerimonia' : 'aw_som'],
     [null, `Vídeos de apresentador: ${vids} de ${CEREMONY_ORDER.length} categorias (opcional)`, 'cerimonia'],
     [!!(s.party_place && s.party_at), 'Local e horário da festa, para o convite', 'cfg_festa'],
   ].map(([ok, l, tab]) => `<div class="citem"><span class="cmark ${ok === null ? 'opt' : ok ? 'ok' : ''}">${ok ? I.check : ''}</span><p class="p">${esc(l)}</p>${ib('tab', I.next, 'Abrir', `data-v="${tab}"`)}</div>`).join('');
@@ -723,7 +728,8 @@ function tabCer() {
     ${list.length ? items : `<div class="panel"><p class="hint">Sem indicados nesta categoria (publique os finalistas ou apure as indicações).</p></div>`}`;
 }
 function voicePanel() {
-  if (!AWARD.narrarCategoria && !AWARD.narrar && !AWARD.narrarAnuncio && !AWARD.narrarTelaVencedor) return '';
+  const cur = A.awDraft || AWARD;
+  if (!cur.narrarCategoria && !cur.narrar && !cur.narrarAnuncio && !cur.narrarTelaVencedor) return '';
   // cada voz com o idioma de origem e se é multilíngue (também fala outros idiomas)
   return `<section class="panel"><div class="panel-h"><h3>Voz da IA</h3></div><div class="form"><label>Voz usada ao gerar a narração<select class="f" data-a="cervoice" aria-label="Voz da narração">${VOICES.map(([v, n, , multi]) => `<option value="${v}" data-icon="${multi ? 'globe' : 'mic'}" data-sub="${esc(voiceInfo(v))}" ${v === A.cer.voice ? 'selected' : ''}>${esc(n)}${v === VOICES[0][0] ? ' (recomendada)' : ''}</option>`).join('')}</select></label></div>
     <p class="hint">${esc(VOICE_N[A.cer.voice] || '')}: ${esc(voiceInfo(A.cer.voice).replace(/^./, c => c.toLowerCase()))}. As multilíngues também falam outros idiomas, o que ajuda nos títulos e nomes estrangeiros; as de só português leem tudo como português. As que vêm do inglês dos EUA falam português com sotaque. Vale para as vozes geradas daqui em diante, na aba Conteúdo.</p></section>`;
@@ -751,11 +757,21 @@ function voiceBox(k, v, it, { label = 'Texto lido', placeholder = '', force = fa
     <div class="vbox"><textarea class="f vtext" data-cf="speech" ${key} maxlength="600" placeholder="${esc(placeholder)}" aria-label="${esc(label)}">${esc(it.speech)}</textarea><div class="vtools"><span class="vchips">${chips}</span>${tools}</div></div></div></div>`;
 }
 function cerWinNarr(k) {
-  const ann = AWARD.narrarAnuncio ? voiceBox(k, WIN_KEY, itemOf(A.cer.rows, k, WIN_KEY), { label: 'Anúncio do vencedor (na tela com todos os indicados)', placeholder: 'Opcional · ex.: E o prêmio vai para…', force: true }) : '';
-  const after = AWARD.narrarTelaVencedor ? voiceBox(k, WIN_AFTER_KEY, itemOf(A.cer.rows, k, WIN_AFTER_KEY), { label: 'Tela do vencedor (enquanto o vencedor aparece)', placeholder: 'Opcional · ex.: Esta é a primeira vitória após três indicações…', force: true }) : '';
-  if (!ann && !after) return '';
-  return `<section class="panel cer-item"><div class="panel-h"><h3>Vencedor · narração opcional</h3></div>
-    <div class="cer-fields one">${ann}${after}</div></section>`;
+  const auto = winnerSpeech(k, A.data, A.noms, A.wins);
+  const annIt = itemOf(A.cer.rows, k, WIN_KEY);
+  const afterIt = itemOf(A.cer.rows, k, WIN_AFTER_KEY);
+  const annItem = { ...annIt, speech: annIt.speech || auto.announce };
+  const afterItem = { ...afterIt, speech: afterIt.speech || auto.screen };
+  let out = '';
+  if (AWARD.narrarAnuncio) {
+    out += `<section class="panel cer-item"><div class="panel-h"><h3>Anúncio do vencedor</h3><span class="st">Todos os indicados</span></div>
+      <div class="cer-fields one">${voiceBox(k, WIN_KEY, annItem, { label: 'Texto lido (anúncio do vencedor)', placeholder: auto.announce || 'Ex.: E o prêmio vai para…', force: true })}</div></section>`;
+  }
+  if (AWARD.narrarTelaVencedor) {
+    out += `<section class="panel cer-item"><div class="panel-h"><h3>Tela do vencedor</h3><span class="st">Após o anúncio</span></div>
+      <div class="cer-fields one">${voiceBox(k, WIN_AFTER_KEY, afterItem, { label: 'Texto lido (enquanto o vencedor aparece)', placeholder: auto.screen || 'Ex.: Esta é a primeira vitória após três indicações…', force: true })}</div></section>`;
+  }
+  return out;
 }
 // Gravar a voz aqui mesmo (microfone do computador ou do celular): pausar, cancelar ou concluir e salvar
 let rec = null;
@@ -828,9 +844,11 @@ function cerItem(k, v, i, part = 'textos') {
         acts: (off ? ib('cvidfit', crop ? I.expand : I.crop, crop ? 'Manter o formato original' : 'Cortar para 16:9', `data-f="${f}" ${key}`) : '')
           + (info?.clip ? (canFrame(v, info) ? ib('cvidtrim', I.crop, 'Enquadrar', `data-f="${f}" ${key}`) : '') : ib('cvidtrim', I.cut, canFrame(v, info) ? 'Escolher o trecho e enquadrar' : 'Escolher o trecho', `data-f="${f}" ${key}`)) + ib('cvideo', I.upload, 'Trocar o vídeo', `data-f="${f}" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo', `data-f="${f}" ${key}`) }); };
     if (part === 'fotos' || (part === 'textos' && !AWARD.narrarCategoria)) return '';
-    return `<section class="panel cer-item"><div class="panel-h"><h3>Abertura da categoria</h3></div>
+    const presText = (it.presenters || []).map(p => p?.name).filter(Boolean).join(', ');
+    const catIt = { ...it, speech: it.row.speech || catSpeech(k, it) };
+    return `<section class="panel cer-item"><div class="panel-h"><h3>Abertura da categoria</h3>${part === 'textos' ? '<span class="st">Nome da categoria</span>' : ''}</div>
       ${part === 'videos' ? `<div class="cer-media vids">${vid('video', 'Vídeo da abertura', 'Opcional · com o nome da categoria')}${vid('video_win', 'Vídeo do vencedor', 'Opcional · com todos os indicados')}</div>`
-        : `<div class="cer-fields one">${voiceBox(k, v, it, { label: 'Texto lido (nome da categoria, apresentador…)', placeholder: 'Ex.: Melhor Direção. Com vocês, o apresentador…', force: true })}</div>`}</section>`;
+        : `<div class="cer-fields"><div class="cer-col"><label class="fl">Apresentador(es) · opcional<input class="f" data-cf="presenter_names" ${key} maxlength="120" value="${esc(presText)}" placeholder="Ex.: Fernanda Torres (ou deixe em branco)"></label></div>${voiceBox(k, v, catIt, { label: 'Texto lido (nome da categoria, apresentador…)', placeholder: catSpeech(k, it), force: true })}</div>`}</section>`;
   }
   const ph = (f, l, ratio) => media({ ref: it[f], label: l, note: f === 'photo_vote' && !it.src?.[f] ? 'Igual ao oval' : scopeNote(it, f), ratio,
     empty: 'Enviar foto', emptyAct: `data-a="cphoto" data-f="${f}" ${key}`,
@@ -992,7 +1010,9 @@ async function pingHelper() {
 async function genVoice(k, v) {
   const id = k + '|' + v; if (A.cer.busy.has(id)) return;
   const it = itemOf(A.cer.rows, k, v);
-  const parts = it.speech.split('\n').map(x => x.trim()).filter(Boolean);
+  const auto = (v === WIN_KEY || v === WIN_AFTER_KEY) ? winnerSpeech(k, A.data, A.noms, A.wins) : null;
+  const text = (v === CAT_KEY ? (it.row.speech || catSpeech(k, it)) : it.speech) || (v === WIN_KEY ? auto?.announce : v === WIN_AFTER_KEY ? auto?.screen : '') || '';
+  const parts = text.split('\n').map(x => x.trim()).filter(Boolean);
   if (!parts.length) throw new Error('Escreva o texto lido primeiro.');
   A.cer.busy.add(id); render();
   try {
@@ -1937,8 +1957,9 @@ el.addEventListener('click', async e => {
     if (a === 'cergenall') {
       const cat = AWARD.narrarCategoria ? [CAT_KEY].filter(x => { const it = itemOf(A.cer.rows, A.cer.cat, x); return it.speech.trim() && !it.audio; }) : [];
       const base = AWARD.narrar ? nomineesOf(A.data, A.noms, A.cer.cat).filter(x => !itemOf(A.cer.rows, A.cer.cat, x).audio) : [];
+      const auto = winnerSpeech(A.cer.cat, A.data, A.noms, A.wins);
       const winKeys = [...(AWARD.narrarAnuncio ? [WIN_KEY] : []), ...(AWARD.narrarTelaVencedor ? [WIN_AFTER_KEY] : [])];
-      const win = winKeys.filter(x => { const it = itemOf(A.cer.rows, A.cer.cat, x); return it.speech.trim() && !it.audio; });
+      const win = winKeys.filter(x => { const it = itemOf(A.cer.rows, A.cer.cat, x); const txt = it.speech || (x === WIN_KEY ? auto.announce : auto.screen); return txt.trim() && !it.audio; });
       const list = [...cat, ...base, ...win];
       if (!list.length) return toast('Todas as vozes desta categoria já estão prontas.');
       for (const x of list) await genVoice(A.cer.cat, x);
@@ -2020,8 +2041,17 @@ el.addEventListener('change', async e => {
   const f = e.target.dataset.cf;
   if (f) {
     const { k, v } = e.target.dataset; const it = itemOf(A.cer.rows, k, v); let val = e.target.value.trim();
+    if (f === 'presenter_names') {
+      const names = val ? val.split(/\s*(?:,| e )\s*/i).map(x => x.trim()).filter(Boolean).slice(0, 2) : [];
+      const prev = it.presenters || [];
+      const presenters = names.map((name, i) => ({ ...(prev[i] || {}), name }));
+      try { await saveCer(k, v, { presenters }); render(); toast('Salvo.'); }
+      catch (err) { toast(err.message); }
+      return;
+    }
     if (f === 'subtitle') val = val.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 2).join('\n'); // até 2 linhas
-    if (!val || val === it.def[f]) val = null;
+    const defVal = v === CAT_KEY && f === 'speech' ? catSpeech(k, it) : (v === WIN_KEY && f === 'speech' ? winnerSpeech(k, A.data, A.noms, A.wins).announce : v === WIN_AFTER_KEY && f === 'speech' ? winnerSpeech(k, A.data, A.noms, A.wins).screen : it.def[f]);
+    if (!val || val === defVal) val = null;
     try { await saveCer(k, v, { [f]: val }); if (f !== 'speech') render(); toast(f === 'speech' && it.audio ? 'Texto salvo. Gere a voz de novo para ouvir a mudança.' : 'Salvo.'); }
     catch (err) { toast(err.message); }
   }

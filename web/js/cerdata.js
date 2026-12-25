@@ -1,8 +1,8 @@
 // ===== Apresentação ao vivo: o que aparece de cada indicado =====
 // Compartilhado pelo painel do admin (onde se edita) e pela cerimônia (onde se apresenta).
 // Cada campo vem do que o admin editou (tabela ceremony_items); o que ficou em branco usa o padrão do banco de filmes.
-import { CATS, IMAGES, META, peoplePhoto, credits, directorsOf, countryOf, sortNominees, creditsOf, songwritersOf, andList as andL, akey, dirCat, scriptCat, baseLine } from './data.js';
-import { split } from './util.js';
+import { CATS, CEREMONY_ORDER, IMAGES, META, peoplePhoto, credits, directorsOf, countryOf, sortNominees, creditsOf, songwritersOf, andList as andL, akey, dirCat, scriptCat, baseLine } from './data.js';
+import { split, norm } from './util.js';
 
 export const CAT_KEY = '#cat';
 export const WIN_KEY = '#win';
@@ -10,7 +10,7 @@ export const WIN_AFTER_KEY = '#win_after';
 // fotos e vídeo do filme, valendo em todas as categorias em que ele concorre (value = o filme)
 export const FILM_KEY = '#obra';
 export const BOLAO_KEY = '#bolao'; // a foto de quem ficou no pódio do bolão (value = id do votante, a foto em promo) // linha da abertura da categoria (só o texto lido e a voz)
-import { isPair, isPerson, finCount, principal } from './award.js';
+import { AWARD, isPair, isPerson, isSong, finCount, principal } from './award.js';
 
 // As vozes da IA: [id, nome, idioma de origem, multilíngue]. As multilíngues também falam outros idiomas (ajuda nos
 // títulos e nomes estrangeiros); as outras leem tudo como português.
@@ -126,3 +126,78 @@ export function itemOf(rows, k, v) {
 }
 
 export const rowsMap = list => new Map((list || []).map(r => [r.category + '|' + r.value, r]));
+
+// Texto lido padrão da abertura da categoria: inclui o(s) apresentador(es) se preenchido(s)
+export function catSpeech(k, it) {
+  const names = (it?.presenters || []).map(p => String(p?.name || '').trim()).filter(Boolean);
+  const name = CATS[k]?.n || k;
+  if (names.length) return `${name}.\nCom vocês, ${andList(names)}.`;
+  return `${name}.\nOs indicados são:`;
+}
+
+const ORD_M = ['', 'primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'sétimo', 'oitavo', 'nono', 'décimo'];
+const ordM = n => ORD_M[n] || `${n}º`;
+const filmOfVal = (k, v) => (isPair(k) ? split(v).sub : v);
+
+// Texto automático para o anúncio e a tela do vencedor (considera a ordem da cerimônia, prêmios já ganhos na edição e indicações).
+// O administrador pode editar à vontade e acrescentar curiosidades (ex.: primeira vitória após X indicações).
+export function winnerSpeech(k, data, noms, wins) {
+  const r = wins?.[k];
+  const w = r?.winner;
+  if (!w) return { announce: '', screen: '' };
+  const ws = r.tie && r.tied?.length > 1 ? r.tied : [w];
+  const awardName = AWARD.nome || 'prêmio';
+
+  // 1. Anúncio do vencedor (na tela de todos os indicados)
+  let announce = '';
+  if (ws.length > 1) {
+    announce = `Temos um empate!\nE o ${awardName} vai para:\n${andList(ws.map(x => split(x).main))}.`;
+  } else {
+    const p = split(w);
+    if (isPair(k) && p.sub) announce = `E o ${awardName} vai para:\n${p.main}, ${isSong(k) ? 'de' : 'por'} ${p.sub}.`;
+    else announce = `E o ${awardName} vai para:\n${p.main}.`;
+  }
+
+  // 2. Tela do vencedor (enquanto o vencedor aparece)
+  const p = split(w);
+  const film = filmOfVal(k, w);
+  const idxK = CEREMONY_ORDER.indexOf(k);
+  const upToK = idxK >= 0 ? CEREMONY_ORDER.slice(0, idxK + 1) : [k];
+
+  // prêmios já vencidos até esta categoria na ordem da cerimônia
+  let filmWins = 0, personWins = 0;
+  for (const ck of upToK) {
+    const wr = wins?.[ck];
+    const cws = wr?.tie && wr.tied?.length > 1 ? wr.tied : (wr?.winner ? [wr.winner] : []);
+    for (const v of cws) {
+      if (film && norm(filmOfVal(ck, v)) === norm(film)) filmWins++;
+      if (isPerson(k) && isPerson(ck) && norm(split(v).main) === norm(p.main)) personWins++;
+    }
+  }
+  // total de indicações do filme (e da pessoa) nesta edição
+  let filmNoms = 0, personNoms = 0;
+  for (const ck of CEREMONY_ORDER) {
+    const list = nomineesOf(data, noms, ck);
+    for (const v of list) {
+      if (film && norm(filmOfVal(ck, v)) === norm(film)) filmNoms++;
+      if (isPerson(k) && isPerson(ck) && norm(split(v).main) === norm(p.main)) personNoms++;
+    }
+  }
+
+  let screen = '';
+  if (ws.length > 1) {
+    screen = `Vitória empatada entre ${andList(ws.map(x => split(x).main))} em ${CATS[k]?.n || k}.`;
+  } else if (isPerson(k)) {
+    const parts = [];
+    if (personWins >= 2) parts.push(`Este é o ${ordM(personWins)} prêmio de ${p.main} nesta edição.`);
+    else if (personNoms >= 2) parts.push(`Este é o primeiro prêmio de ${p.main} nesta edição, entre ${personNoms} indicações.`);
+    else parts.push(`Este é o primeiro prêmio de ${p.main} nesta edição.`);
+    if (film && filmWins >= 2) parts.push(`Com esta vitória, ${film} chega ao seu ${ordM(filmWins)} prêmio na noite.`);
+    screen = parts.join('\n');
+  } else if (film) {
+    if (filmWins >= 2) screen = `Este é o ${ordM(filmWins)} prêmio de ${film} nesta edição${filmNoms > filmWins ? `, de ${filmNoms} indicações` : ''}.`;
+    else if (filmNoms >= 2) screen = `Este é o primeiro prêmio de ${film} nesta edição, entre ${filmNoms} indicações.`;
+    else screen = `Este é o primeiro prêmio de ${film} nesta edição.`;
+  }
+  return { announce, screen };
+}
