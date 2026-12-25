@@ -4,7 +4,8 @@
 /* nenhum texto branco na apresentação: o mais claro é este amarelo (--ink) */
   --snappy:linear(0,.019,.072,.151,.249,.357,.468,.576,.676,.765,.842,.905,.955,.992,1.017,1.032,1.039,1.04,1.036,1.03,1.022,1.014,1.007,1.002,.999,.997,.997,.998,.999,1)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;color:var(--ink);cursor:default}
+html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;color:var(--ink);cursor:default}
+body{position:fixed;inset:0}
 body.idle{cursor:none}
 #stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;overflow:hidden;background:var(--base);outline:none;transition:background-color 1s}
 /* Fundo vivo: o mesmo do aplicativo, as manchas das cores do tema se movendo devagar */
@@ -212,7 +213,7 @@ html[data-luz=nao] .sweep{display:none}
 .pod .pt{font:500 14px Inter,sans-serif;color:rgba(var(--ink-t-rgb),.7)}
 .ctrl{position:absolute;right:28px;bottom:28px;z-index:10;display:flex;align-items:center;gap:10px;transition:opacity 600ms}
 .ctrl.hide{opacity:0;pointer-events:none}
-.cbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);backdrop-filter:blur(20px);color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:transform 320ms var(--snappy),background-color 160ms;text-decoration:none}
+.cbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);backdrop-filter:blur(20px);color:var(--ink);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:transform 320ms var(--snappy),background-color 160ms;text-decoration:none}
 .cbtn svg{width:20px;height:20px}.cbtn:hover{background:var(--fill-h);transform:scale(1.06)}.cbtn:active{transform:scale(.96)}
 .cnt{font:500 13px Inter,sans-serif;color:rgba(var(--ink-t-rgb),.78);min-width:64px;text-align:center}
 .msg{position:absolute;inset:0;display:grid;place-items:center;font:500 16px Inter,sans-serif;z-index:5}

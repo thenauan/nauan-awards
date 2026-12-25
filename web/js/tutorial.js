@@ -220,11 +220,11 @@ export const HELP = [
   },
   {
     id: 'narracao', t: 'Som e narração', ic: 'volume',
-    intro: 'A narração vem desligada (alguém apresenta ao vivo). Ligada, ela lê a categoria e os indicados; o vencedor nunca é narrado. Em Som e narração ficam também a música de fundo e a voz da IA.',
+    intro: 'Em Som e narração você controla separadamente cada momento da apresentação: abertura da categoria, indicados, anúncio do vencedor e tela do vencedor. Por padrão, os indicados e a tela do vencedor vêm ligados, e você pode ativar ou desativar qualquer um deles. Aqui ficam também a música de fundo e a voz.',
     steps: [
-      ['Ligue a narração', 'Em Apresentação → Som e narração, ligue a chave Narração da categoria e dos indicados e aperte Salvar.'],
-      ['Escolha a voz da IA', 'Na lista de vozes, cada uma mostra o idioma de origem e se é multilíngue. Vale para as vozes geradas daqui em diante.'],
-      ['Gere ou grave as vozes', 'No quadro Texto lido de cada indicado: o botão de IA gera a voz (abra antes o generate-voices.bat no computador), o microfone grava a sua própria voz e o envio aceita um áudio pronto. "Gerar as vozes que faltam" faz todas da categoria.'],
+      ['Escolha o que será narrado', 'Em Apresentação → Som e narração, ligue ou desligue separadamente: abertura da categoria (nome e apresentador), indicados, anúncio do vencedor (na tela de todos os indicados) e tela do vencedor (curiosidades ou histórico enquanto o vencedor aparece). Depois aperte Salvar.'],
+      ['Escolha a voz', 'Na lista de vozes, cada uma mostra o idioma de origem e se é multilíngue. Vale para as vozes geradas daqui em diante.'],
+      ['Gere ou grave as vozes', 'Em Apresentação → Conteúdo, nos quadros Texto lido de cada categoria e indicado: gere a voz (abra antes o generate-voices.bat no computador), grave com o microfone ou envie um áudio pronto. "Gerar as vozes que faltam" gera as dos momentos ligados que tiverem texto.'],
       ['Ponha a música de fundo', 'Envie o arquivo e aperte Salvar. Na apresentação ao vivo, ela entra no primeiro clique ou tecla, em loop, bem baixinha (música ambiente), abaixa ainda mais na narração e nos envelopes e para enquanto um vídeo toca.'],
     ],
     feats: [
@@ -242,17 +242,17 @@ export const HELP = [
   },
   {
     id: 'aovivo', t: 'Apresentação ao vivo', ic: 'tv',
-    intro: 'Menu → Apresentação ao vivo abre a cerimônia em tela cheia, para o computador ligado ao telão.',
+    intro: 'Menu → Apresentação ao vivo abre a cerimônia em tela cheia no computador ou no celular (no celular, abre na horizontal por padrão, com os mesmos controles do computador para testar ou apresentar).',
     steps: [
-      ['Abra no telão', 'Use o computador ligado ao telão e aperte F para a tela cheia.'],
-      ['Avance', '→, espaço ou Enter avançam; ← volta. C abre a lista para pular direto para uma categoria.'],
-      ['Siga a sequência', 'Em cada categoria: o nome da categoria, cada indicado em tela cheia (com a narração), todos juntos, o card do vencedor crescendo até a tela inteira e o vencedor.'],
+      ['Abra no telão ou no celular', 'No computador ligado ao telão, aperte F para a tela cheia. No celular, a apresentação abre na horizontal automaticamente e basta tocar na tela para mostrar os controles.'],
+      ['Avance', '→, espaço ou Enter avançam; ← volta. C abre a lista para pular direto para uma categoria. No celular, use os botões de voltar, avançar e a lista de categorias na barra de controle.'],
+      ['Siga a sequência', 'Em cada categoria: o nome da categoria, cada indicado em tela cheia (áudio e vídeo terminam juntos numa transição suave), todos juntos, o card do vencedor crescendo até a tela inteira e a tela do vencedor.'],
       ['Ou deixe passar sozinha', 'Em Apresentação → Passagem das telas, ligue a apresentação automática e escolha quantos segundos cada tipo de tela fica (abertura, transição, nome da categoria, cada indicado, todos os indicados, vencedor, pódio do bolão). As marcadas como Manual esperam você; a dos indicados lado a lado, onde o envelope é lido, já vem manual. P pausa e retoma.'],
       ['Encerre', 'Depois de Melhor Filme: a marca sozinha, o resultado do bolão (a cada clique surge o 3º, o 2º e o 1º lugar) e a tela final.'],
     ],
     feats: [
-      ['clock', 'Narração no tempo da tela', 'Na apresentação automática, a narração mais longa que o tempo da tela fala mais rápido para caber (até 2 vezes); se nem assim couber, a tela espera ela terminar. Telas com vídeo passam quando o vídeo acaba.'],
-      ['more', 'Botões que somem', 'Mexa o mouse para aparecerem os botões (sair, tela cheia, narração, voltar, avançar); eles somem sozinhos.'],
+      ['clock', 'Narração no tempo da tela', 'Na apresentação automática, a narração mais longa que o tempo da tela fala mais rápido para caber (até 2 vezes); se nem assim couber, a tela espera ela terminar. Telas com vídeo passam suavemente quando o vídeo acaba.'],
+      ['more', 'Botões que somem', 'Mexa o mouse (ou toque na tela no celular) para aparecerem os botões (sair, tela cheia, som, narração, ir para, voltar, avançar); eles somem sozinhos.'],
       ['estatueta', 'Abertura', 'Só a marca, grande, em duas linhas. A mesma tela aparece entre uma categoria e a seguinte.'],
       ['list', 'Nomes das categorias', 'Aparecem em maiúsculas na apresentação, nos envelopes e nas imagens.'],
     ],

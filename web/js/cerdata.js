@@ -5,6 +5,8 @@ import { CATS, IMAGES, META, peoplePhoto, credits, directorsOf, countryOf, sortN
 import { split } from './util.js';
 
 export const CAT_KEY = '#cat';
+export const WIN_KEY = '#win';
+export const WIN_AFTER_KEY = '#win_after';
 // fotos e vídeo do filme, valendo em todas as categorias em que ele concorre (value = o filme)
 export const FILM_KEY = '#obra';
 export const BOLAO_KEY = '#bolao'; // a foto de quem ficou no pódio do bolão (value = id do votante, a foto em promo) // linha da abertura da categoria (só o texto lido e a voz)
@@ -33,6 +35,7 @@ export function nomineesOf(data, noms, k) {
 
 export function defaults(k, v) {
   if (v === CAT_KEY) return { title: CATS[k]?.n || k, subtitle: '', photo_full: '', photo_card: '', photo_win: '', speech: `${CATS[k].n}.\nOs indicados são:` };
+  if (v === WIN_KEY || v === WIN_AFTER_KEY) return { title: '', subtitle: '', photo_full: '', photo_card: '', photo_win: '', speech: '' };
   const p = split(v); const film = isPair(k) ? p.sub : v;
   const person = isPerson(k) ? peoplePhoto(p.main) : '';
   const img = IMAGES[film] || {};
@@ -92,9 +95,10 @@ const FILM_PHOTOS = ['photo_full', 'photo_card', 'photo_win', 'photo_vote']; // 
 // o que é do filme (e não da categoria): as fotos e o vídeo. Enviados "em todas as categorias" ficam na linha do filme
 // (FILM_KEY); "só nesta categoria" ficam na linha da categoria, marcados em local, e as outras não os pegam.
 export const FILM_MEDIA = [...FILM_PHOTOS, 'video'];
-export const filmShare = (k, v) => !isPair(k) && v !== CAT_KEY && k !== FILM_KEY && k !== BOLAO_KEY;
+const isMetaKey = v => v === CAT_KEY || v === WIN_KEY || v === WIN_AFTER_KEY;
+export const filmShare = (k, v) => !isPair(k) && !isMetaKey(v) && k !== FILM_KEY && k !== BOLAO_KEY;
 function shared(rows, k, v, f) {
-  if (!rows || isPair(k) || v === CAT_KEY) return '';
+  if (!rows || isPair(k) || isMetaKey(v)) return '';
   const pr = principal && principal();
   const keys = [pr, ...Object.keys(CATS).filter(c => c !== pr && c !== k && !isPair(c))];
   for (const c of keys) { const row = rows.get(c + '|' + v); const x = row?.[f]; if (x && !row.local?.[f] && (typeof x !== 'string' || x.trim())) return x; }
@@ -118,7 +122,7 @@ export function itemOf(rows, k, v) {
   const photo_vote = media('photo_vote') || photo_card; // a capa da votação: a enviada para ela ou, sem ela, o oval
   // o trecho e o enquadramento vão junto com o vídeo
   const vi = { ...(r.video_info || {}) }; if (src.video === 'all') vi.video = fr.video_info?.video || null;
-  return { k, v, title: pick('title'), subtitle: pick('subtitle'), photo_full, photo_card, photo_win, photo_vote, speech: pick('speech'), voice: r.voice || '', audio: r.audio || '', video, video_win: r.video_win || '', promo: r.promo || (!isPair(k) && v !== CAT_KEY && shared(rows, k, v, 'promo')) || null, presenters: Array.isArray(r.presenters) ? r.presenters : [], video_info: Object.values(vi).some(Boolean) ? vi : null, src, row: r, def: d };
+  return { k, v, title: pick('title'), subtitle: pick('subtitle'), photo_full, photo_card, photo_win, photo_vote, speech: pick('speech'), voice: r.voice || '', audio: r.audio || '', video, video_win: r.video_win || '', promo: r.promo || (!isPair(k) && !isMetaKey(v) && shared(rows, k, v, 'promo')) || null, presenters: Array.isArray(r.presenters) ? r.presenters : [], video_info: Object.values(vi).some(Boolean) ? vi : null, src, row: r, def: d };
 }
 
 export const rowsMap = list => new Map((list || []).map(r => [r.category + '|' + r.value, r]));

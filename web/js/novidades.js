@@ -5,8 +5,15 @@ import { esc } from './util.js';
 import { I, BRAND } from './icons.js';
 import { bg } from './ui.js';
 
-export const VERSION = '2026.12.18';
+export const VERSION = '2026.12.25';
 const NOTES = {
+  '2026.12.25': [
+    'Transições no celular: todas as telas do painel e as trocas na barra de filtro agora usam a mesma animação suave do app',
+    'Apresentação no celular: abre na horizontal por padrão, com todos os controles do computador para testar e apresentar direto do celular',
+    'Narração da apresentação separada por momento: abertura da categoria, indicados, anúncio do vencedor e tela do vencedor podem ser ligados ou desligados à parte em Apresentação → Som e narração (por padrão, indicados e tela do vencedor vêm ligados)',
+    'Transição entre vídeos na apresentação: áudio e vídeo agora terminam juntos numa passagem suave para o próximo indicado',
+    'Desempate: o botão de desempatar usa ícone de filme, e os indicados escolhidos no desempate aparecem no mesmo destaque amarelo dos demais indicados',
+  ],
   '2026.12.18': [
     'Fotos: os pôsteres dos filmes e as fotos das pessoas aparecem na votação, no bolão, nos resultados, na apresentação e na divulgação. Sem foto, entra a foto genérica',
     'Configurações → Fotos busca as fotos na Wikipédia, sem precisar de chave. Com a chave do TMDB (opcional), vêm primeiro de lá. Dá para trocar qualquer uma por uma foto sua',

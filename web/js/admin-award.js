@@ -123,12 +123,15 @@ export function tabPremiacao(part = 'ident', extra = '') {
 
   // 6. Som da apresentação
   const som = sec('Som da apresentação', `<div class="form">
-      ${sel('narrar', 'Narração da categoria e dos indicados', a.narrar ? 'true' : 'false', { false: 'Desligada (alguém apresenta ao vivo)', true: 'Ligada (sem apresentador)' }, false, 'mic')}
+      ${sel('narrarCategoria', 'Narração da abertura da categoria', a.narrarCategoria ? 'true' : 'false', { false: 'Desligada (padrão)', true: 'Ligada (nome da categoria, apresentador…)' }, false, 'mic')}
+      ${sel('narrar', 'Narração dos indicados', a.narrar ? 'true' : 'false', { true: 'Ligada (padrão)', false: 'Desligada (alguém apresenta ao vivo)' }, false, 'mic')}
+      ${sel('narrarAnuncio', 'Narração do anúncio do vencedor', a.narrarAnuncio ? 'true' : 'false', { false: 'Desligada (padrão)', true: 'Ligada (opcional em cada categoria)' }, false, 'mic')}
+      ${sel('narrarTelaVencedor', 'Narração na tela do vencedor', a.narrarTelaVencedor ? 'true' : 'false', { true: 'Ligada (padrão · opcional em cada categoria)', false: 'Desligada' }, false, 'mic')}
       ${sel('videoInteiro', 'Guardar o vídeo inteiro (dá para trocar o trecho depois, mas ocupa mais espaço no banco)', a.videoInteiro ? 'true' : 'false', { false: 'Desligado: só o trecho escolhido vai para o banco', true: 'Ligado: o vídeo inteiro vai para o banco' }, false, 'video')}
       ${sel('musicaVol', 'Volume da música de fundo', a.musicaVol || 'baixo', { baixo: 'Bem baixinho', medio: 'Baixo' })}
       ${sel('narraVideo', 'Vídeo do indicado enquanto a narração fala', a.narraVideo || 'baixo', { baixo: 'Som do vídeo bem baixo, e sobe depois', mudo: 'Vídeo mudo, e o som entra depois' }, !a.narrar)}</div>
       ${mediaSlot('musica', a.musica, 'audio', 'Música de fundo (toca em loop e abaixa sozinha quando há narração ou vídeo)')}`,
-    'O vencedor nunca é narrado. Os vídeos dos indicados ficam em Apresentação → Conteúdo.');
+    'Cada momento pode ser ligado ou desligado à parte. Os textos, vozes e vídeos de cada categoria ficam em Apresentação → Conteúdo.');
 
   // 6b. Passagem das telas (apresentação automática)
   const AUTO_OPTS = { 0: 'Manual (você passa)', ...Object.fromEntries([3, 4, 5, 6, 8, 10, 12, 15, 20, 30, 45, 60].map(n => [n, `${n} segundos`])) };
@@ -213,7 +216,7 @@ export async function hydrateAward(root) {
 // ---------- mudanças ----------
 const setPath = (obj, path, v) => { const ks = path.split('.'); let o = obj; ks.slice(0, -1).forEach(k => { o = o[k]; }); o[ks.at(-1)] = v; };
 const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
-const BOOL = new Set(['autoOn', 'narrar', 'iconeNoA', 'pessoa', 'req', 'fechada', 'videoInteiro']);
+const BOOL = new Set(['autoOn', 'narrarCategoria', 'narrar', 'narrarAnuncio', 'narrarTelaVencedor', 'iconeNoA', 'pessoa', 'req', 'fechada', 'videoInteiro']);
 export function awardChange(t) {
   const a = draft();
   if (t.dataset.awf) { // as fases (caixinhas)
@@ -232,7 +235,7 @@ export function awardChange(t) {
   else if (key === 'lista') v = v.split('\n').map(x => x.trim()).filter(Boolean);
   setPath(a, path, v); dirty();
   // escolhas que mudam o que aparece no formulário: redesenha
-  return ['autoOn', 'narrar', 'tipo', 'principal', 'fechada', 'onde', 'antes', 'iconeNoA'].includes(key) || ['forte', 'fino'].includes(path);
+  return ['autoOn', 'narrarCategoria', 'narrar', 'narrarAnuncio', 'narrarTelaVencedor', 'tipo', 'principal', 'fechada', 'onde', 'antes', 'iconeNoA'].includes(key) || ['forte', 'fino'].includes(path);
 }
 // a ordem da cerimônia acompanha as categorias que estão na votação
 function syncCer(a) {

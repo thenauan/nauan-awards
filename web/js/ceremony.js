@@ -11,7 +11,7 @@ import { loadAll, nominations, winners, bolaoBoard, winnersOf, setWinPicks } fro
 import { esc, initials, norm } from './util.js';
 import { I, AWARD_A, WORDMARK, FIGURE, MARK, markStrong } from './icons.js';
 import { AWARD, applyAward, applyRememberedAward, isFem, winWord, principal, isSong } from './award.js';
-import { nomineesOf, itemOf, rowsMap, CAT_KEY, BOLAO_KEY } from './cerdata.js';
+import { nomineesOf, itemOf, rowsMap, CAT_KEY, WIN_KEY, WIN_AFTER_KEY, BOLAO_KEY } from './cerdata.js';
 import { mediaUrl } from './media.js';
 import { medir, nivelar } from './loud.js';
 import { frameCss } from './trim.js';
@@ -23,7 +23,11 @@ const slidesEl = document.getElementById('slides');
 const ctrl = document.getElementById('ctrl');
 let steps = []; let HASVID = false; let idx = 0; let muted = false; let jumpOpen = false;
 const MARKS = []; // onde começa cada parte (abertura, cada categoria, bolão, encerramento), para o "Ir para"
-let NARRA = false; // narração da categoria e dos indicados: só quando ligada em Configurações (sem apresentador ao vivo)
+let NARRA_CAT = false; // narração opcional da abertura da categoria (nome, apresentador…)
+let NARRA = false; // narração dos indicados
+let NARRA_ANN = false; // narração opcional do anúncio do vencedor
+let NARRA_WIN = false; // narração opcional na tela do vencedor
+const AMOSTRA = new URLSearchParams(location.search).has('amostra');
 const MUS = { on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
   off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="m2 2 20 20"/></svg>' };
 const SPK = { on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>',
@@ -31,13 +35,26 @@ const SPK = { on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 // Escala o palco 1280×720 para caber na tela. Com zoom (e não transform: scale), o navegador desenha tudo no
 // tamanho real da tela: fotos e letras ficam nítidas, mesmo com a foto se movendo devagar.
-let scale = 1;
+let scale = 1, rotated = false;
+// no celular em pé, a apresentação abre na horizontal por padrão (gira o palco 90°); girando o aparelho, volta ao normal
+const viewSize = () => [document.documentElement.clientWidth || innerWidth, document.documentElement.clientHeight || innerHeight];
+const isTouchPort = () => { const [w, h] = viewSize(); return !AMOSTRA && h > w && Math.min(w, h) < 1024; };
 function fit() {
-  scale = Math.min(innerWidth / 1280, innerHeight / 720);
-  if ('zoom' in stage.style) { stage.style.zoom = scale; stage.style.transform = 'none'; stage.style.left = ((innerWidth / scale - 1280) / 2) + 'px'; stage.style.top = ((innerHeight / scale - 720) / 2) + 'px'; }
-  else stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
+  const [w, h] = viewSize();
+  rotated = isTouchPort();
+  document.body.classList.toggle('rot', rotated);
+  if (rotated) {
+    scale = Math.min(h / 1280, w / 720);
+    stage.style.zoom = '';
+    stage.style.left = '50%'; stage.style.top = '50%';
+    stage.style.transform = `translate(-50%,-50%) rotate(90deg) scale(${scale})`;
+  } else {
+    scale = Math.min(w / 1280, h / 720);
+    if ('zoom' in stage.style) { stage.style.zoom = scale; stage.style.transform = 'none'; stage.style.left = ((w / scale - 1280) / 2) + 'px'; stage.style.top = ((h / scale - 720) / 2) + 'px'; }
+    else { stage.style.left = '50%'; stage.style.top = '50%'; stage.style.transform = `translate(-50%,-50%) scale(${scale})`; }
+  }
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 100)); fit();
 
 const rnd = seed => { const x = Math.sin(seed * 999) * 10000; return x - Math.floor(x); };
 applyRememberedTheme(); applyRememberedAward();
@@ -133,7 +150,7 @@ function build(data, rows) {
     // vídeos de apresentador (opcional): o conteúdo vai para a esquerda e o vídeo 16:9 fica à direita
     const vIn = URLS.get(intro.video) ? intro.video : ''; const vWin = URLS.get(intro.video_win) ? intro.video_win : '';
     if (vIn) { const b = vbox(intro.video_info?.video); steps.push({ vdelay: 4300, s: slide('cat vid', `<div class="halo" style="left:${Math.round((VM + b.side / 2) / 12.8)}%"></div>${sideL(b, `--dx:${Math.round(640 - VM - b.side / 2)}px`)}${brand(.6, 'big')}<h1 class="cname rv sheen" style="--d:1s;font-size:${fsFor(cat, b.side < 440 ? 56 : 66, b.side * 1.9)}px;line-height:1.1">${esc(cat)}</h1></div>${vframe(vIn, 0, b, 'grow', intro.video_info?.video)}`), video: true }); }
-    else steps.push({ s: slide('cat', `<div class="halo"></div><div class="centered">${brand(.6, 'big')}<h1 class="cname cbig rv track sheen" style="--d:1s">${esc(cat)}</h1></div>`), audio: NARRA ? intro.audio : '', at: 1300, kind: 'categoria' });
+    else steps.push({ s: slide('cat', `<div class="halo"></div><div class="centered">${brand(.6, 'big')}<h1 class="cname cbig rv track sheen" style="--d:1s">${esc(cat)}</h1></div>`), audio: NARRA_CAT ? intro.audio : '', at: 1300, kind: 'categoria' });
     // cada indicado em tela cheia: no alto a marca e a categoria; embaixo o título e o subtítulo
     const items = list.map(v => itemOf(rows, k, v));
     items.forEach(it => {
@@ -160,7 +177,11 @@ function build(data, rows) {
     const ws = winnersOf(wins[k]); const tieN = wins[k]?.tie && ws.length > 1 ? ws.length : 0;
     const note = j => (tieN ? ` · empate (${j + 1} de ${tieN})` : '');
     const sW = slide('win', winHtml(k, cat, win, note(0)));
-    steps.push({ s: sAll, video: !!vWin, env: true, kind: 'envelope' }, { s: sAll, reveal: true, then: sW, quick: !!vWin, kind: 'vencedor' });
+    const winAnn = itemOf(rows, k, WIN_KEY); const winAfter = itemOf(rows, k, WIN_AFTER_KEY);
+    steps.push(
+      { s: sAll, video: !!vWin, env: true, audio: !vWin && NARRA_ANN ? winAnn.audio : '', at: 1200, kind: 'envelope' },
+      { s: sAll, reveal: true, then: sW, quick: !!vWin, audio: NARRA_WIN ? winAfter.audio : '', at: 1800, kind: 'vencedor' }
+    );
     if (tieN) ws.filter(x => norm(x) !== norm(w)).forEach((x, j) => { const it = items.find(i => norm(i.v) === norm(x)) || itemOf(rows, k, x); steps.push({ s: slide('win', winHtml(k, cat, it, note(j + 1))), kind: 'vencedor' }); });
   }
   // pódio do bolão
@@ -192,12 +213,20 @@ function build(data, rows) {
 // ---------- troca de telas ----------
 // A tela que sai some inteira (sem desfazer as animações dela) e só depois a próxima surge.
 const leaving = new Map();
-const pauseIn = el => el.querySelectorAll('video').forEach(v => v.pause());
+const pauseIn = el => el.querySelectorAll('video').forEach(v => { cancelAnimationFrame(v._fadeRaf); v.pause(); });
+function fadeVideoOut(v, ms = 850) {
+  if (!v || v.paused) return;
+  cancelAnimationFrame(v._fadeRaf);
+  const from = v.volume, t0 = performance.now();
+  const tick = t => { const k = Math.min(1, (t - t0) / ms); v.volume = Math.max(0, from * (1 - k)); if (k < 1 && !v.paused) v._fadeRaf = requestAnimationFrame(tick); };
+  v._fadeRaf = requestAnimationFrame(tick);
+}
 function hide(el, quick) {
-  clearTimeout(leaving.get(el)); pauseIn(el); el.classList.remove('under', 'direct');
-  if (quick) { el.classList.remove('on', 'leave', 'reveal', 'zoom'); return; }
+  clearTimeout(leaving.get(el)); el.classList.remove('under', 'direct');
+  if (quick) { pauseIn(el); el.classList.remove('on', 'leave', 'reveal', 'zoom'); return; }
+  el.querySelectorAll('video').forEach(v => fadeVideoOut(v, 550));
   el.classList.add('leave');
-  leaving.set(el, setTimeout(() => { el.classList.remove('on', 'leave', 'reveal', 'zoom'); leaving.delete(el); }, 650));
+  leaving.set(el, setTimeout(() => { pauseIn(el); el.classList.remove('on', 'leave', 'reveal', 'zoom'); leaving.delete(el); }, 650));
 }
 function enter(el) { clearTimeout(leaving.get(el)); leaving.delete(el); el.classList.remove('leave', 'zoom', 'under'); el.classList.add('on'); }
 const slideOf = s => slidesEl.querySelector(`.slide[data-s="${s}"]`);
@@ -257,8 +286,9 @@ function playVoice(ref, at, fit = 0) {
 // as telas sem foto (nomes, todos juntos) continuam saindo e entrando pelo fundo, para os textos não se misturarem
 const opaque = el => el.classList.contains('nom') || el.classList.contains('win');
 function under(el) {
-  clearTimeout(leaving.get(el)); pauseIn(el); el.classList.remove('leave'); el.classList.add('under');
-  leaving.set(el, setTimeout(() => { el.classList.remove('on', 'under', 'reveal', 'zoom', 'direct'); leaving.delete(el); }, 1200));
+  clearTimeout(leaving.get(el)); el.classList.remove('leave'); el.classList.add('under');
+  el.querySelectorAll('video').forEach(v => fadeVideoOut(v, 900));
+  leaving.set(el, setTimeout(() => { pauseIn(el); el.classList.remove('on', 'under', 'reveal', 'zoom', 'direct'); leaving.delete(el); }, 1200));
 }
 let lastTarget = null;
 // o palco nunca rola: se algo o deslocar (foco, rolagem), volta ao lugar
@@ -294,7 +324,8 @@ function show() {
   if (st.then) {
     // o card do vencedor cresce até ocupar a tela, e só isso (sem escurecer os outros, sem texto)
     thenT = setTimeout(() => zoomTo(target, slideOf(st.then), st), 120);
-  } else if (st.audio) playVoice(st.audio, st.at, autoMs(st));
+  }
+  if (st.audio) playVoice(st.audio, st.at, autoMs(st));
   autoNext(st);
   if (st.video) playVideo(target, st);
   // a música: para enquanto um vídeo toca (o som dele fica no lugar); quase muda no envelope; normal no resto (a narração abaixa quando fala)
@@ -315,16 +346,24 @@ function playVideo(el, st) {
   // no fim do vídeo (ou do trecho) a apresentação passa sozinha para a próxima tela; se a narração ainda estiver
   // falando, espera ela terminar. Nunca fica parada: vídeo com erro ou travado também avança.
   let ended = false, last = -1, still = 0; delete v.dataset.fading;
-  const fin = () => {
-    if (ended || steps[idx] !== st) return; ended = true; clearInterval(watch); v.pause();
+  const fin = (smooth = false) => {
+    if (ended || steps[idx] !== st) return; ended = true; clearInterval(watch);
+    if (!smooth) v.pause();
     const t0 = Date.now(); const next = () => { if (steps[idx] !== st) return; if (voiceBusy() && Date.now() - t0 < 30000) return setTimeout(next, 250); go(1); };
     next();
   };
-  // nos últimos segundos o som do vídeo vai baixando, para a próxima tela entrar suave
-  const FADE = 1.4;
-  const near = () => { const end = e0 || v.duration; if (!v.dataset.fading && end && isFinite(end) && v.currentTime >= end - FADE) { v.dataset.fading = '1'; vidVol(0, FADE * 1000); } };
-  v.onended = fin; v.onerror = () => setTimeout(fin, 2500);
-  v.ontimeupdate = () => { near(); if (e0 && v.currentTime >= e0) fin(); };
+  // no fim do vídeo (ou do trecho), o som abaixa junto com a transição suave para a próxima tela (sem sobrar vídeo mudo)
+  const FADE = 0.9;
+  const near = () => {
+    const end = e0 || v.duration;
+    if (!v.dataset.fading && end && isFinite(end) && v.currentTime >= end - FADE) {
+      v.dataset.fading = '1';
+      if (!voiceBusy()) { fadeVideoOut(v, FADE * 1000); fin(true); }
+      else vidVol(0, FADE * 1000);
+    }
+  };
+  v.onended = () => fin(false); v.onerror = () => setTimeout(() => fin(false), 2500);
+  v.ontimeupdate = () => { near(); if (e0 && v.currentTime >= e0) fin(false); };
   // vigia: se o vídeo parar de andar (arquivo com defeito, travou), segue em frente
   const watch = setInterval(() => {
     if (steps[idx] !== st) return clearInterval(watch);
@@ -336,7 +375,10 @@ function zoomTo(from, to, st) {
   const cap = from.querySelector('.capw.win .cap');
   const sr = stage.getBoundingClientRect(); const r = cap?.getBoundingClientRect();
   if (r) {
-    const L = (r.left - sr.left) / scale, T = (r.top - sr.top) / scale, W = r.width / scale, H = r.height / scale;
+    const L = rotated ? (r.top - sr.top) / scale : (r.left - sr.left) / scale;
+    const T = rotated ? (sr.right - r.right) / scale : (r.top - sr.top) / scale;
+    const W = (rotated ? r.height : r.width) / scale;
+    const H = (rotated ? r.width : r.height) / scale;
     to.style.setProperty('--clip0', `inset(${T}px ${1280 - L - W}px ${720 - T - H}px ${L}px round ${W / 2}px)`);
     to.style.setProperty('--bx', `${L + W / 2}px`); to.style.setProperty('--by', `${T + H / 2}px`);
   }
@@ -352,8 +394,12 @@ const FS = {
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function toggleFull() {
   const d = document, r = d.documentElement;
-  if (isFull()) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {});
-  else (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r)?.catch?.(() => {});
+  if (isFull()) { (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)?.catch?.(() => {}); try { screen.orientation?.unlock?.(); } catch {} }
+  else {
+    const p = (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r);
+    const lock = () => { try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {} };
+    if (p?.then) p.then(lock).catch(() => {}); else lock();
+  }
 }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (steps.length) drawCtrl(); }));
 const soundTip = () => `${bgmMuted ? 'Ligar' : 'Silenciar'} ${bgm ? (HASVID ? 'a música e o som dos vídeos' : 'a música') : 'o som dos vídeos'}`;
@@ -361,7 +407,7 @@ function drawCtrl() {
   HASVID = steps.some(x => x.video);
   const fs = isFull();
   const cur = [...MARKS].reverse().find(m => m.i <= idx);
-  ctrl.innerHTML = `<a class="cbtn" href="admin.html" aria-label="Sair da cerimônia" data-tip="Sair da cerimônia">${I.logout}</a><button class="cbtn" data-a="full" aria-label="${fs ? 'Sair da tela cheia' : 'Tela cheia'}" data-tip="${fs ? 'Sair da tela cheia' : 'Tela cheia'}">${fs ? FS.off : FS.on}</button>${bgm || HASVID ? `<button class="cbtn" data-a="music" aria-label="${soundTip()}" data-tip="${soundTip()}">${bgmMuted ? MUS.off : MUS.on}</button>` : ''}${AWARD.autoOn ? `<button class="cbtn" data-a="auto" aria-label="${autoPaused ? 'Retomar' : 'Pausar'} a passagem automática" data-tip="${autoPaused ? 'Retomar' : 'Pausar'} a passagem automática">${autoPaused ? I.play : I.pause}</button>` : ''}${NARRA ? `<button class="cbtn" data-a="mute" aria-label="${muted ? 'Ligar' : 'Desligar'} a narração" data-tip="${muted ? 'Ligar' : 'Desligar'} a narração">${muted ? SPK.off : SPK.on}</button>` : ''}<button class="cbtn ${jumpOpen ? 'j-src' : ''}" data-a="jump" aria-label="Ir para uma categoria" data-tip="Ir para uma categoria" aria-expanded="${jumpOpen}">${I.list || I.menu || I.grid}</button><button class="cbtn" data-a="prev" aria-label="Anterior" data-tip="Anterior">${I.back}</button><span class="cnt">${idx + 1} / ${steps.length}</span><button class="cbtn" data-a="next" aria-label="Próximo" data-tip="Próximo">${I.next}</button>
+  ctrl.innerHTML = `<a class="cbtn" href="admin.html" aria-label="Sair da cerimônia" data-tip="Sair da cerimônia">${I.logout}</a><button class="cbtn" data-a="full" aria-label="${fs ? 'Sair da tela cheia' : 'Tela cheia'}" data-tip="${fs ? 'Sair da tela cheia' : 'Tela cheia'}">${fs ? FS.off : FS.on}</button>${bgm || HASVID ? `<button class="cbtn" data-a="music" aria-label="${soundTip()}" data-tip="${soundTip()}">${bgmMuted ? MUS.off : MUS.on}</button>` : ''}${AWARD.autoOn ? `<button class="cbtn" data-a="auto" aria-label="${autoPaused ? 'Retomar' : 'Pausar'} a passagem automática" data-tip="${autoPaused ? 'Retomar' : 'Pausar'} a passagem automática">${autoPaused ? I.play : I.pause}</button>` : ''}${NARRA_CAT || NARRA || NARRA_ANN || NARRA_WIN ? `<button class="cbtn" data-a="mute" aria-label="${muted ? 'Ligar' : 'Desligar'} a narração" data-tip="${muted ? 'Ligar' : 'Desligar'} a narração">${muted ? SPK.off : SPK.on}</button>` : ''}<button class="cbtn ${jumpOpen ? 'j-src' : ''}" data-a="jump" aria-label="Ir para uma categoria" data-tip="Ir para uma categoria" aria-expanded="${jumpOpen}">${I.list || I.menu || I.grid}</button><button class="cbtn" data-a="prev" aria-label="Anterior" data-tip="Anterior">${I.back}</button><span class="cnt">${idx + 1} / ${steps.length}</span><button class="cbtn" data-a="next" aria-label="Próximo" data-tip="Próximo">${I.next}</button>
     ${jumpOpen ? `<div class="jump" role="dialog" aria-label="Ir para"><div class="j-in"><h4>Ir para</h4><div class="j-list" role="menu">${MARKS.map((m, j) => `<button class="jopt ${m === cur ? 'on' : ''}" role="menuitem" data-a="goto" data-i="${m.i}"><span class="jn">${j === 0 || j === MARKS.length - 1 && m.label === 'Encerramento' ? '' : j}</span>${esc(m.label)}</button>`).join('')}</div></div></div>` : ''}`;
   // centraliza a categoria atual rolando só a lista (scrollIntoView rolava também o palco, que ficava cortado)
   if (jumpOpen) placeJump(!jumpShown); jumpShown = jumpOpen;
@@ -400,19 +446,18 @@ addEventListener('keydown', e => {
   if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(-1); }
   else if (e.key === 'f') toggleFull();
-  else if (e.key === 'm' && NARRA) toggleMute();
+  else if (e.key === 'm' && (NARRA_CAT || NARRA || NARRA_ANN || NARRA_WIN)) toggleMute();
   else if (e.key === 'n') toggleMusic();
   else if (e.key === 'p' && AWARD.autoOn) toggleAuto();
   else if (e.key === 'Escape' && jumpOpen) closeJump();
   else if (e.key === 'c') openJump();
 });
 let hideT;
-const wake = () => { ctrl.classList.remove('hide'); document.body.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => { ctrl.classList.add('hide'); document.body.classList.add('idle'); }, 2500); };
-addEventListener('mousemove', wake); wake();
+const wake = () => { ctrl.classList.remove('hide'); document.body.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => { if (jumpOpen) return; ctrl.classList.add('hide'); document.body.classList.add('idle'); }, 3000); };
+addEventListener('mousemove', wake); addEventListener('pointerdown', wake); addEventListener('touchstart', wake, { passive: true }); wake();
 
 // Amostra do tema (o quadro de Configurações → Aparência no painel): uma categoria de exemplo, parada, sem botões.
 // O painel manda o tema a cada mudança e as setas de lá passam as telas (categoria, indicados, todos juntos, vencedor).
-const AMOSTRA = new URLSearchParams(location.search).has('amostra');
 const SAMPLE_LABELS = { open: 'Abertura', cat: 'Nome da categoria', nom: 'Indicado', all: 'Todos os indicados', win: 'Vencedor' };
 const CATI = 1;
 async function amostra() {
@@ -459,12 +504,15 @@ async function amostra() {
     const data = await loadAll();
     applyTheme(data.settings?.theme); // o tema da edição (Configurações → Aparência)
     applyAward(data.settings?.award); document.title = AWARD.nome + ' · Cerimônia'; // a premiação: marca, categorias e ordem
+    NARRA_CAT = !!AWARD.narrarCategoria;
     NARRA = !!AWARD.narrar;
+    NARRA_ANN = !!AWARD.narrarAnuncio;
+    NARRA_WIN = !!AWARD.narrarTelaVencedor;
     const { data: list } = await sb.from('ceremony_items').select('*').then(r => r, () => ({ data: [] }));
     const rows = rowsMap(list || []); setWinPicks(list); // num empate na vitória, o vencedor que o admin escolheu
     // endereços das fotos e vozes (as da demonstração ficam no navegador)
     const noms = nominations(data); const refs = new Set(); const pics = new Set();
-    for (const k of CEREMONY_ORDER) for (const v of [CAT_KEY, ...nomineesOf(data, noms, k)]) {
+    for (const k of CEREMONY_ORDER) for (const v of [CAT_KEY, WIN_KEY, WIN_AFTER_KEY, ...nomineesOf(data, noms, k)]) {
       const it = itemOf(rows, k, v);
       [it.photo_full, it.photo_card, it.photo_win].forEach(r => r && (refs.add(r), pics.add(r)));
       [it.audio, it.video, it.video_win].forEach(r => r && refs.add(r));

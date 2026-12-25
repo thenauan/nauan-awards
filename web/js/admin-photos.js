@@ -17,6 +17,7 @@ const KEY = 'na-tmdb-token';
 const token = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
 const IMG = (p, size) => (p ? `https://image.tmdb.org/t/p/${size}${p}` : '');
 const st = { q: '', show: 'faltam', busy: null, limit: 60 }; // busy: { feito, total } enquanto busca
+export const photoShow = () => st.show;
 
 // todos os nomes do site: os filmes (das categorias de filme e os das pessoas e canções) e as pessoas
 function names() {

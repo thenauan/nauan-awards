@@ -5,7 +5,7 @@ import { sb, allowNewPin, DEMO_ENABLED, DEMO, CONFIGURED, enterDemo } from './ap
 import { CATS, ORDER, POOLS, canonical, akey, CEREMONY_ORDER, RECORD, CATALOG as BANCO, catalogRaw, loadCatalog, bancosOf } from './data.js';
 import { CATALOG_DEFAULT } from './catalog-default.js';
 import { readCatalogFile } from './catalog.js';
-import { nomineesOf, itemOf, rowsMap, CAT_KEY, BOLAO_KEY, FILM_KEY, FILM_MEDIA, filmShare, VOICES, voiceInfo } from './cerdata.js';
+import { nomineesOf, itemOf, rowsMap, CAT_KEY, WIN_KEY, WIN_AFTER_KEY, BOLAO_KEY, FILM_KEY, FILM_MEDIA, filmShare, VOICES, voiceInfo } from './cerdata.js';
 import { mediaUrl, putMedia, delMedia, mediaBlob, shrinkImage } from './media.js';
 import { trimVideo, trimText, frameCss } from './trim.js';
 import { clipVideo } from './clip.js';
@@ -25,7 +25,7 @@ import { isLite, setLite, liteRecommended } from './lite.js';
 import { warmMedia, mediaUrlsIn } from './offline.js';
 import { loadAll, nominations, stages, winners, bolaoBoard, ballots, planilhasOf, setWinPicks, winPick, TIE_KEY } from './results.js';
 import { initPhases, tabFases, tabBancadas, tabQuem, phasesClick, phasesChange, phaseAlerts } from './admin-phases.js';
-import { initPhotos, tabFotos, photosClick, photosInput } from './admin-photos.js';
+import { initPhotos, tabFotos, photosClick, photosInput, photoShow } from './admin-photos.js';
 import { phaseList, phaseDates, phaseName, isExtra, XPHASES } from './award.js';
 import { isMobile, bg, HBLUR, FBLUR, toast, fadeEdges, syncHeader, installScroll, setSide as setSideUI, openPop, closeTopPop, popOpen, switchHtml, swRow, patchHtml, setHtml, optIcon, pwField, friendlyError, flow } from './ui.js';
 
@@ -118,7 +118,7 @@ function goBack() { if (edClose()) { el.querySelector('.hleft .back, .mback')?.c
 // Cada tela tem uma profundidade; o histórico do navegador acompanha (abrir um cartão empilha, voltar desempilha).
 // O voltar do sistema fecha primeiro o pop-up ou a gaveta aberta e só depois volta de tela.
 let browserDepth = 0, ignorePop = 0;
-const swipe = { pendingBack: false, backAt: 0, edgeTouchAt: 0 };
+const swipe = { pendingBack: false, backAt: 0, edgeTouchAt: 0, from: 0 };
 function syncHistory() {
   if (!history.pushState) return;
   const d = depthOf(A.tab) + (edClose() ? 1 : 0);
@@ -161,7 +161,7 @@ addEventListener('popstate', () => {
     if (!start || !active) return reset(false);
     const dx = (e.changedTouches[0]?.clientX ?? start.x) - start.x; const dt = Math.max(1, performance.now() - start.t);
     if (dx > innerWidth * 0.32 || (dx > 50 && dx / dt > 0.5)) {
-      const t = target; swipe.pendingBack = true; swipe.backAt = Date.now(); start = null; active = false; target = null;
+      const t = target; swipe.pendingBack = true; swipe.backAt = Date.now(); swipe.from = dx * 0.85; start = null; active = false; target = null;
       if (t) { t.style.transition = ''; t.style.transform = ''; }
       history.back();
     } else reset(true);
@@ -459,8 +459,9 @@ function tabApuracao() {
       // empate na última vaga: os empatados ficam marcados (quem entra, o admin escolhe em Finalistas). O botão de
       // desempatar só aparece na etapa de onde saem os finalistas; numa etapa antes de uma pré-lista, todos os empatados entram na lista
       const tied = new Set(r.tie?.among || []);
-      const rows = [...elected, ...rest].map((v, i) => rrow(i + 1 + 'º', v, first.get(norm(v)) || 0, max, r.elected.includes(v), tied.has(v) ? ' <span class="st">Empate na última vaga</span>' : ''));
-      h += `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${r.tie && A.noms[k] === r ? ` <button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${tieDone(k) ? 'Trocar o desempate' : 'Desempatar'}</span>${I.check}</button>` : ''}</h3><span class="hint">${r.ballots} ${r.ballots === 1 ? 'cédula' : 'cédulas'} · cota ${r.quota}</span></div>
+      const picks = new Set(A.noms[k] === r ? tiePicks(k) : []);
+      const rows = [...elected, ...rest].map((v, i) => rrow(i + 1 + 'º', v, first.get(norm(v)) || 0, max, r.elected.includes(v) || picks.has(v), picks.has(v) ? ' <span class="st">Escolhido no desempate</span>' : tied.has(v) ? ' <span class="st">Empate na última vaga</span>' : ''));
+      h += `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${r.tie && A.noms[k] === r ? ` <button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${tieDone(k) ? 'Trocar o desempate' : 'Desempatar'}</span>${I.film}</button>` : ''}</h3><span class="hint">${r.ballots} ${r.ballots === 1 ? 'cédula' : 'cédulas'} · cota ${r.quota}</span></div>
         <div class="res">${rows.join('') || `<p class="hint">${p === 'ind' ? 'Sem indicações.' : 'Sem votos nesta fase.'}</p>`}</div></div>`;
     }
   } else if (p === 'win') {
@@ -670,12 +671,12 @@ function tabFinalistas() {
     ${ORDER.win.map(k => { const pub = cur[k] || []; const calc = A.noms[k]?.elected || []; const t = A.noms[k]?.tie; const picks = tiePicks(k);
       // empate: os escolhidos entram na lista junto dos indicados, em destaque; enquanto falta escolher, o aviso fica embaixo
       const done = !t || picks.length === t.seats;
-      const tieBtn = !t ? '' : `<button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${done ? 'Trocar o desempate' : 'Desempatar'}</span>${done ? I.swap : I.check}</button>`;
+      const tieBtn = !t ? '' : `<button class="btn tiny accent tiebtn" data-a="tiepop" data-k="${esc(k)}" data-ph="ind"><span class="bl">${done ? 'Trocar o desempate' : 'Desempatar'}</span>${done ? I.swap : I.film}</button>`;
       const tieBlock = !t || done ? '' : `<div class="round tie"><div class="round-h">Empate na última vaga<span>${t.seats === 1 ? 'Escolha 1' : `Escolha ${t.seats}`} entre ${t.among.length} com os mesmos votos: ${esc(t.among.join(' · '))}</span></div></div>`;
       const list = [...calc.map(v => [v, false]), ...picks.map(v => [v, true])];
       return `<div class="panel"><div class="panel-h"><h3>${esc(CATS[k].n)}${tieBtn ? ' ' + tieBtn : ''}</h3><span class="hint">${pub.length ? pub.length + ' publicados' : 'nada publicado'}</span></div>
       <div class="res">${list.map(([v, tp], i) => { const on = pub.some(x => norm(x) === norm(v));
-        return `<div class="rrow fin ${on ? 'win' : ''} ${tp ? 'tiepk' : ''}"><span class="rk">${i + 1}º</span><span class="rv-name"><span class="nm">${esc(v)}</span>${tp ? ' <span class="st">Escolhido no desempate</span>' : ''}</span><span class="rv-n">${on ? 'Publicado' : '—'}</span></div>`; }).join('') || (t ? '' : '<p class="hint">Sem indicados na apuração.</p>')}</div>${tieBlock}
+        return `<div class="rrow fin ${on || tp ? 'win' : ''} ${tp ? 'tiepk' : ''}"><span class="rk">${i + 1}º</span><span class="rv-name"><span class="nm">${esc(v)}</span>${tp ? ' <span class="st">Escolhido no desempate</span>' : ''}</span><span class="rv-n">${on ? 'Publicado' : '—'}</span></div>`; }).join('') || (t ? '' : '<p class="hint">Sem indicados na apuração.</p>')}</div>${tieBlock}
       ${pub.filter(v => ![...calc, ...(t?.among || [])].some(x => norm(x) === norm(v))).length ? `<p class="hint">Publicados que não estão na apuração atual: ${esc(pub.filter(v => ![...calc, ...(t?.among || [])].some(x => norm(x) === norm(v))).join(' · '))}</p>` : ''}</div>`; }).join('')}`;
 }
 
@@ -711,9 +712,10 @@ function tabCer() {
   // vídeos: os dos indicados juntos, numa grade (cada um é um bloco pequeno)
   // os vídeos dos indicados ficam em Fotos e vídeos (no quadro da foto do indicado, que aceita foto ou vídeo);
   // Vídeos da categoria: a abertura e o vencedor
-  const items = part === 'videos' ? cerItem(k, CAT_KEY, 0, part) : [CAT_KEY, ...list].map((v, i) => cerItem(k, v, i, part)).join('');
+  const winNarr = part === 'textos' && (AWARD.narrarAnuncio || AWARD.narrarTelaVencedor) ? cerWinNarr(k) : '';
+  const items = part === 'videos' ? cerItem(k, CAT_KEY, 0, part) : [CAT_KEY, ...list].map((v, i) => cerItem(k, v, i, part)).join('') + winNarr;
   // narração desligada (Configurações → Premiação): nada de vozes aqui, já que elas não tocariam
-  const voz = !!AWARD.narrar;
+  const voz = !!(AWARD.narrarCategoria || AWARD.narrar || AWARD.narrarAnuncio || AWARD.narrarTelaVencedor);
   const vt = voz && part === 'textos';
   if (vt && !isMobile()) A.hdrx = hb('cergenall', 'Gerar as vozes que faltam', I.ai);
   return `${warn}${seg('cerpart', part, [['textos', 'Textos'], ['fotos', 'Fotos e vídeos'], ['videos', 'Vídeos da categoria']])}
@@ -721,15 +723,15 @@ function tabCer() {
     ${list.length ? items : `<div class="panel"><p class="hint">Sem indicados nesta categoria (publique os finalistas ou apure as indicações).</p></div>`}`;
 }
 function voicePanel() {
-  if (!AWARD.narrar) return '';
+  if (!AWARD.narrarCategoria && !AWARD.narrar && !AWARD.narrarAnuncio && !AWARD.narrarTelaVencedor) return '';
   // cada voz com o idioma de origem e se é multilíngue (também fala outros idiomas)
   return `<section class="panel"><div class="panel-h"><h3>Voz da IA</h3></div><div class="form"><label>Voz usada ao gerar a narração<select class="f" data-a="cervoice" aria-label="Voz da narração">${VOICES.map(([v, n, , multi]) => `<option value="${v}" data-icon="${multi ? 'globe' : 'mic'}" data-sub="${esc(voiceInfo(v))}" ${v === A.cer.voice ? 'selected' : ''}>${esc(n)}${v === VOICES[0][0] ? ' (recomendada)' : ''}</option>`).join('')}</select></label></div>
     <p class="hint">${esc(VOICE_N[A.cer.voice] || '')}: ${esc(voiceInfo(A.cer.voice).replace(/^./, c => c.toLowerCase()))}. As multilíngues também falam outros idiomas, o que ajuda nos títulos e nomes estrangeiros; as de só português leem tudo como português. As que vêm do inglês dos EUA falam português com sotaque. Vale para as vozes geradas daqui em diante, na aba Conteúdo.</p></section>`;
 }
 const VOICE_N = Object.fromEntries(VOICES.map(([v, n]) => [v, n]));
 const PH_RATIO = { photo_full: 16 / 9, photo_card: 100 / 172, photo_win: 16 / 9, photo_vote: 2 / 3 };
-function voiceBox(k, v, it) {
-  if (!AWARD.narrar) return '';
+function voiceBox(k, v, it, { label = 'Texto lido', placeholder = '', force = false } = {}) {
+  if (!force && !AWARD.narrar) return '';
   const key = ckey(k, v); const id = k + '|' + v; const busy = A.cer.busy.has(id); const playing = A.cer.playing === id; const recording = A.cer.recording === id;
   // a situação e de onde veio a voz, sempre com ícone
   const st = busy ? [I.refresh, 'Preparando…', 'busy'] : it.audio ? [I.volume, 'Voz pronta', 'ok'] : [I.micOff, 'Sem voz', 'none'];
@@ -745,8 +747,15 @@ function voiceBox(k, v, it) {
     it.audio ? ib('cerdelaudio', I.trash, 'Excluir a voz', key, recording ? 'off' : '') : ''].join('');
   // a situação da voz fica dentro da caixa, ao lado dos botões (o contador fica no canto oposto)
   const chips = `<span class="vst ${st[2]}">${st[0]}${st[1]}</span>${src ? `<span class="vst src">${src[0]}${esc(src[1])}</span>` : ''}`;
-  return `<div class="cer-col vcol"><div class="fl full vfl"><span>Texto lido</span>
-    <div class="vbox"><textarea class="f vtext" data-cf="speech" ${key} maxlength="600" aria-label="Texto lido">${esc(it.speech)}</textarea><div class="vtools"><span class="vchips">${chips}</span>${tools}</div></div></div></div>`;
+  return `<div class="cer-col vcol"><div class="fl full vfl"><span>${esc(label)}</span>
+    <div class="vbox"><textarea class="f vtext" data-cf="speech" ${key} maxlength="600" placeholder="${esc(placeholder)}" aria-label="${esc(label)}">${esc(it.speech)}</textarea><div class="vtools"><span class="vchips">${chips}</span>${tools}</div></div></div></div>`;
+}
+function cerWinNarr(k) {
+  const ann = AWARD.narrarAnuncio ? voiceBox(k, WIN_KEY, itemOf(A.cer.rows, k, WIN_KEY), { label: 'Anúncio do vencedor (na tela com todos os indicados)', placeholder: 'Opcional · ex.: E o prêmio vai para…', force: true }) : '';
+  const after = AWARD.narrarTelaVencedor ? voiceBox(k, WIN_AFTER_KEY, itemOf(A.cer.rows, k, WIN_AFTER_KEY), { label: 'Tela do vencedor (enquanto o vencedor aparece)', placeholder: 'Opcional · ex.: Esta é a primeira vitória após três indicações…', force: true }) : '';
+  if (!ann && !after) return '';
+  return `<section class="panel cer-item"><div class="panel-h"><h3>Vencedor · narração opcional</h3></div>
+    <div class="cer-fields one">${ann}${after}</div></section>`;
 }
 // Gravar a voz aqui mesmo (microfone do computador ou do celular): pausar, cancelar ou concluir e salvar
 let rec = null;
@@ -818,10 +827,10 @@ function cerItem(k, v, i, part = 'textos') {
         empty: 'Enviar vídeo', emptyAct: `data-a="cvideo" data-f="${f}" ${key}`,
         acts: (off ? ib('cvidfit', crop ? I.expand : I.crop, crop ? 'Manter o formato original' : 'Cortar para 16:9', `data-f="${f}" ${key}`) : '')
           + (info?.clip ? (canFrame(v, info) ? ib('cvidtrim', I.crop, 'Enquadrar', `data-f="${f}" ${key}`) : '') : ib('cvidtrim', I.cut, canFrame(v, info) ? 'Escolher o trecho e enquadrar' : 'Escolher o trecho', `data-f="${f}" ${key}`)) + ib('cvideo', I.upload, 'Trocar o vídeo', `data-f="${f}" ${key}`) + ib('cvideodel', I.trash, 'Tirar o vídeo', `data-f="${f}" ${key}`) }); };
-    if (part === 'fotos' || (part === 'textos' && !AWARD.narrar)) return '';
+    if (part === 'fotos' || (part === 'textos' && !AWARD.narrarCategoria)) return '';
     return `<section class="panel cer-item"><div class="panel-h"><h3>Abertura da categoria</h3></div>
       ${part === 'videos' ? `<div class="cer-media vids">${vid('video', 'Vídeo da abertura', 'Opcional · com o nome da categoria')}${vid('video_win', 'Vídeo do vencedor', 'Opcional · com todos os indicados')}</div>`
-        : `<div class="cer-fields one">${voiceBox(k, v, it)}</div>`}</section>`;
+        : `<div class="cer-fields one">${voiceBox(k, v, it, { label: 'Texto lido (nome da categoria, apresentador…)', placeholder: 'Ex.: Melhor Direção. Com vocês, o apresentador…', force: true })}</div>`}</section>`;
   }
   const ph = (f, l, ratio) => media({ ref: it[f], label: l, note: f === 'photo_vote' && !it.src?.[f] ? 'Igual ao oval' : scopeNote(it, f), ratio,
     empty: 'Enviar foto', emptyAct: `data-a="cphoto" data-f="${f}" ${key}`,
@@ -975,7 +984,7 @@ async function saveCer(k, v, patch) {
   A.cer.rows.set(k + '|' + v, row);
 }
 async function pingHelper() {
-  if (!AWARD.narrar) return; // sem narração, o gerador de vozes não é usado
+  if (!AWARD.narrarCategoria && !AWARD.narrar && !AWARD.narrarAnuncio && !AWARD.narrarTelaVencedor) return; // sem narração, o gerador de vozes não é usado
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 1500);
   try { const r = await fetch(HELPER + '/ping', { signal: ac.signal }); A.cer.helper = r.ok; } catch { A.cer.helper = false; }
   clearTimeout(t); if (A.tab === 'cer_cat') render();
@@ -1478,7 +1487,7 @@ function devPanel() {
     <label class="hubrow swrow"><span class="hub-ic">${I.sparkles}</span><span class="hub-tx"><span class="hub-t">Versão leve${liteRecommended() && !isLite() ? ' · recomendada' : ''}</span><span class="hub-d">Menos efeitos e o fundo parado.</span></span>${switchHtml(isLite(), 'data-a="lite" aria-label="Versão leve"')}</label>
     <button class="hubrow" data-a="langpick"><span class="hub-ic">${I.globe}</span><span class="hub-tx"><span class="hub-t">Idioma</span><span class="hub-d">Categorias e indicados não mudam.</span></span><span class="hub-val" translate="no">${esc(lang)}${I.globe}</span></button></section>`;
 }
-let lastTab = null; let lastView = ''; let renderN = 0;
+let lastTab = null; let lastDepth = 0; let lastView = ''; let renderN = 0; let navFromDrawer = false;
 function render() {
   const hubG = hubGroup(A.tab); const grp = groupOf(A.tab);
   const pg = pageOf(A.tab);
@@ -1502,13 +1511,22 @@ function render() {
       cfg_fases: tabFases, cfg_bancadas: tabBancadas, cfg_quem: tabQuem,
       cfg_edicao: () => tabConfig('edicao'), cfg_festa: () => tabConfig('festa'), cfg_look: () => tabConfig('look'), cfg_app: devPanel, dados_banco: bancoPanel, dados_fotos: tabFotos, dados_planilhas: tabPlanilhas,
       finalistas: tabFinalistas, divulgacao: tabDvCards, dv_sec: tabPromo, seguranca: tabSafe, ajuda: tabHelp, ajuda_t: tabHelpTopic }[A.tab]();
-  const grpChanged = groupOf(lastTab || '')?.[0] !== groupOf(A.tab)[0];
-  const changed = grpChanged; lastTab = A.tab;
+  const curDepth = depthOf(A.tab) + (edClose() ? 1 : 0);
+  const grpChanged = lastTab !== null && groupOf(lastTab)?.[0] !== groupOf(A.tab)[0];
+  const depthChanged = lastTab !== null && curDepth !== lastDepth;
+  const changed = lastTab === null || grpChanged || depthChanged;
+  const dir = navFromDrawer ? 'i' : depthChanged ? (curDepth < lastDepth ? 'b' : 'f') : grpChanged ? 'f' : '';
+  navFromDrawer = false; lastTab = A.tab; lastDepth = curDepth;
   // trocar de sub-aba, de fase ou de categoria na mesma página: o conteúdo surge suave (sem refazer a página toda)
-  const vkey = [A.tab, A.phase, A.cer.cat, A.cer.part, A.filterCat, A.filterPhase, A.promo.edit, !!A.promo.pres, A.promo.env].join('|');
+  const vkey = [A.tab, A.gph, A.phase, A.cer.cat, A.cer.part, A.filterCat, A.filterPhase, A.promo.edit, !!A.promo.pres, A.promo.env, photoShow()].join('|');
   const swap = !changed && vkey !== lastView; lastView = vkey;
-  const keep = changed ? 0 : (el.querySelector('.body')?.scrollTop || 0);
-  el.classList.toggle('no-anim', !changed);
+  const oldSc = el.querySelector('.body');
+  const keep = changed ? 0 : (oldSc?.scrollTop || 0);
+  const animNav = changed && dir && dir !== 'i' && isMobile() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let ghost = null, ghostTop = 0;
+  if (animNav && oldSc) { ghost = oldSc.cloneNode(true); ghostTop = oldSc.scrollTop; }
+  el.classList.toggle('no-anim', !changed || dir === 'i');
+  el.classList.toggle('dir-b', dir === 'b');
   const item = ([k, l, ic, tabs]) => {
     const warn = (A.alerts || []).filter(x => groupOf(x.tab)?.[0] === k || (k === 'geral')).length; const badge = warn ? `<span class="sbadge" data-tip="Para conferir">${warn}</span>` : '';
     const mine = groupOf(A.tab)?.[0] === k && !hubGroup(A.tab);
@@ -1548,7 +1566,7 @@ function render() {
         <div class="hmid"><div class="hm-a">${BRAND}<div class="prog"><span>${A.source ? 'Planilha importada' : 'Painel do admin'}</span></div></div><div class="hm-b" aria-hidden="true"><h2>${esc(title)}</h2></div></div>
         <div class="hact">${hdrActions()}</div>
       </header>
-      <div class="body"><div class="page" data-g="${grp[0]}" data-t="${A.tab}"><div class="phead"><h1 class="title">${esc(title)}</h1></div>
+      <div class="body"><div class="page" data-g="${grp[0]}" data-t="${A.tab}" data-d="${curDepth}" data-e="${edClose()}"><div class="phead"><h1 class="title">${esc(title)}</h1></div>
         <div class="wrap acol ${swap ? 'swap' : ''}" ${editor ? `data-r="${++renderN}"` : ''}>${subtabs}${banner}${body}</div></div></div>
       <button class="scrim" data-a="side" tabindex="-1" aria-label="Fechar menu"></button>
     </div>
@@ -1571,6 +1589,16 @@ function render() {
   // caixas de texto crescem com o conteúdo (nada fica escondido); o texto de exemplo também conta
   el.querySelectorAll('textarea.grow:not([data-grown])').forEach(t => { t.dataset.grown = '1'; const fit = () => { t.style.height = 'auto'; const ph = !t.value && t.placeholder; if (ph) t.value = t.placeholder; t.style.height = t.scrollHeight + 2 + 'px'; if (ph) t.value = ''; }; fit(); t.addEventListener('input', fit); });
   const sc = el.querySelector('.body'); if (keep) sc.scrollTop = keep; syncHeader(el, sc);
+  if (ghost && sc) {
+    ghost.classList.add('navghost', dir === 'b' ? 'pop' : 'push');
+    ghost.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+    ghost.querySelectorAll('[data-a],[data-cf],[data-aw]').forEach(e => { e.removeAttribute('data-a'); e.removeAttribute('data-cf'); e.removeAttribute('data-aw'); });
+    ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.style.transform = '';
+    ghost.style.setProperty('--from', swipe.from + 'px'); swipe.from = 0;
+    sc.parentElement.appendChild(ghost); ghost.scrollTop = ghostTop;
+    setTimeout(() => ghost.remove(), 650);
+  } else swipe.from = 0;
+  if (swap) { const w = el.querySelector('.wrap.acol'); if (w) { w.classList.remove('swap'); void w.offsetWidth; w.classList.add('swap'); } }
   fadeEdges(el.querySelector('.side-list'));
   syncHistory();
 }
@@ -1894,10 +1922,10 @@ el.addEventListener('click', async e => {
     // abrir a Apuração sempre busca os votos mais novos e refaz as contas (inclusive as rodadas de Melhor Filme)
     // grupo com submenu: no celular abre e fecha as partes; no computador abre e já mostra a primeira
     if (a === 'grp') { const g = b.dataset.g; const here = groupOf(A.tab)[0] === g;
-      if (isMobile()) { A.tab = HUB(g); A.side = false; return render(); }
+      if (isMobile()) { if (A.side) navFromDrawer = true; A.tab = HUB(g); A.side = false; return render(); }
       if (isMobile() || here) { A.grpOpen = A.grpOpen === g && !here ? null : g; return render(); }
       A.grpOpen = g; a = 'tab'; }
-    if (a === 'tab') { A.tab = b.dataset.v; if (isMobile()) A.side = false; if (A.tab === 'ap_fase') return refresh(); if (A.tab === 'divulgacao') { render(); return genPromo(); } if (A.tab === 'seguranca') { render(); return loadBackups(); } return render(); }
+    if (a === 'tab') { if (A.side && isMobile()) navFromDrawer = true; A.tab = b.dataset.v; if (isMobile()) A.side = false; if (A.tab === 'ap_fase') return refresh(); if (A.tab === 'divulgacao') { render(); return genPromo(); } if (A.tab === 'seguranca') { render(); return loadBackups(); } return render(); }
     if (a === 'open') { const d = b.dataset;
       if (d.t === 'cer_cat') A.cer.cat = d.cat; if (d.t === 'votos_cat') { A.filterPhase = d.ph; A.filterCat = d.cat; } if (d.t === 'ap_fase') A.phase = d.ph; if (d.t === 'dv_sec') A.promo.sec = d.sec; if (d.t === 'ajuda_t') A.helpT = d.help;
       A.tab = d.t; if (A.tab === 'ap_fase') return refresh(); if (A.tab === 'cer_cat') pingHelper(); if (A.tab === 'dv_sec' && !A.promo.list && A.promo.sec !== 'fotos') { render(); return genPromo(); } return render(); }
@@ -1907,7 +1935,11 @@ el.addEventListener('click', async e => {
     const k = b.dataset.k, v = b.dataset.v;
     if (a === 'cergen') return genVoice(k, v).then(() => toast('Voz gerada.'));
     if (a === 'cergenall') {
-      const list = [CAT_KEY, ...nomineesOf(A.data, A.noms, A.cer.cat)].filter(x => !itemOf(A.cer.rows, A.cer.cat, x).audio);
+      const cat = AWARD.narrarCategoria ? [CAT_KEY].filter(x => { const it = itemOf(A.cer.rows, A.cer.cat, x); return it.speech.trim() && !it.audio; }) : [];
+      const base = AWARD.narrar ? nomineesOf(A.data, A.noms, A.cer.cat).filter(x => !itemOf(A.cer.rows, A.cer.cat, x).audio) : [];
+      const winKeys = [...(AWARD.narrarAnuncio ? [WIN_KEY] : []), ...(AWARD.narrarTelaVencedor ? [WIN_AFTER_KEY] : [])];
+      const win = winKeys.filter(x => { const it = itemOf(A.cer.rows, A.cer.cat, x); return it.speech.trim() && !it.audio; });
+      const list = [...cat, ...base, ...win];
       if (!list.length) return toast('Todas as vozes desta categoria já estão prontas.');
       for (const x of list) await genVoice(A.cer.cat, x);
       return toast(`${list.length} ${list.length === 1 ? 'voz gerada' : 'vozes geradas'}.`);
