@@ -457,7 +457,20 @@ addEventListener('keydown', e => {
 });
 let hideT;
 const wake = () => { ctrl.classList.remove('hide'); document.body.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => { if (jumpOpen) return; ctrl.classList.add('hide'); document.body.classList.add('idle'); }, 3000); };
-addEventListener('mousemove', wake); addEventListener('pointerdown', wake); addEventListener('touchstart', wake, { passive: true }); wake();
+const sleepCtrl = () => { clearTimeout(hideT); ctrl.classList.add('hide'); document.body.classList.add('idle'); };
+addEventListener('mousemove', e => { if (e.sourceCapabilities?.firesTouchEvents) return; wake(); });
+// no celular: tocar nos cantos (esquerda/direita da apresentação) volta ou avança sem mostrar os botões; tocar no meio mostra/esconde os botões
+stage.addEventListener('pointerup', e => {
+  if (AMOSTRA || e.pointerType !== 'touch' || e.target.closest('.ctrl, .jump')) return;
+  if (jumpOpen) return closeJump();
+  const [w, h] = viewSize();
+  const pos = rotated ? e.clientY / h : e.clientX / w;
+  if (pos < 0.25) return go(-1);
+  if (pos > 0.75) return go(1);
+  if (ctrl.classList.contains('hide')) wake(); else sleepCtrl();
+});
+ctrl.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') wake(); });
+wake();
 
 // Amostra do tema (o quadro de Configurações → Aparência no painel): uma categoria de exemplo, parada, sem botões.
 // O painel manda o tema a cada mudança e as setas de lá passam as telas (categoria, indicados, todos juntos, vencedor).

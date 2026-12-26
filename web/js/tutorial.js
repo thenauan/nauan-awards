@@ -244,7 +244,7 @@ export const HELP = [
     id: 'aovivo', t: 'Apresentação ao vivo', ic: 'tv',
     intro: 'Menu → Apresentação ao vivo abre a cerimônia em tela cheia no computador ou no celular (no celular, abre na horizontal por padrão, com os mesmos controles do computador para testar ou apresentar).',
     steps: [
-      ['Abra no telão ou no celular', 'No computador ligado ao telão, aperte F para a tela cheia. No celular, a apresentação abre na horizontal automaticamente e basta tocar na tela para mostrar os controles.'],
+      ['Abra no telão ou no celular', 'No computador ligado ao telão, aperte F para a tela cheia. No celular, a apresentação abre na horizontal automaticamente: toque nos cantos esquerdo e direito para voltar ou avançar sem mostrar os botões, e toque no meio da tela para abrir os controles.'],
       ['Avance', '→, espaço ou Enter avançam; ← volta. C abre a lista para pular direto para uma categoria. No celular, use os botões de voltar, avançar e a lista de categorias na barra de controle.'],
       ['Siga a sequência', 'Em cada categoria: o nome da categoria, cada indicado em tela cheia (áudio e vídeo terminam juntos numa transição suave), todos juntos, o card do vencedor crescendo até a tela inteira e a tela do vencedor.'],
       ['Ou deixe passar sozinha', 'Em Apresentação → Passagem das telas, ligue a apresentação automática e escolha quantos segundos cada tipo de tela fica (abertura, transição, nome da categoria, cada indicado, todos os indicados, vencedor, pódio do bolão). As marcadas como Manual esperam você; a dos indicados lado a lado, onde o envelope é lido, já vem manual. P pausa e retoma.'],
