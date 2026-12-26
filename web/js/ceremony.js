@@ -53,6 +53,9 @@ function fit() {
     if ('zoom' in stage.style) { stage.style.zoom = scale; stage.style.transform = 'none'; stage.style.left = ((w / scale - 1280) / 2) + 'px'; stage.style.top = ((h / scale - 720) / 2) + 'px'; }
     else { stage.style.left = '50%'; stage.style.top = '50%'; stage.style.transform = `translate(-50%,-50%) scale(${scale})`; }
   }
+  const mob = !AMOSTRA && (matchMedia('(pointer: coarse)').matches || Math.min(w, h) < 768);
+  const cscale = mob && scale < 1 ? Math.min(1 / scale, 2.05) : 1;
+  ctrl.style.setProperty('--cscale', cscale.toFixed(4));
 }
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 100)); fit();
 

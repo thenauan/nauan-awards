@@ -211,7 +211,7 @@ html[data-luz=nao] .sweep{display:none}
 .pod .blk{width:200px;border-radius:22px 22px 0 0;background:linear-gradient(to top,rgba(var(--gold-rgb),.1),rgba(var(--gold-rgb),.32));display:grid;place-items:center;font:600 48px var(--font),'Josefin Sans',sans-serif;color:var(--gold-2)}
 .pod .nm{font:600 24px var(--font),'Josefin Sans',sans-serif;letter-spacing:.01em}
 .pod .pt{font:500 14px Inter,sans-serif;color:rgba(var(--ink-t-rgb),.7)}
-.ctrl{position:absolute;right:28px;bottom:28px;z-index:10;display:flex;align-items:center;gap:10px;transition:opacity 600ms}
+.ctrl{position:absolute;right:28px;bottom:28px;z-index:10;display:flex;align-items:center;gap:10px;transform-origin:bottom right;transform:scale(var(--cscale,1));transition:opacity 600ms}
 .ctrl.hide{opacity:0;pointer-events:none}
 .cbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--fill);backdrop-filter:blur(20px);color:var(--ink);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;transition:transform 320ms var(--snappy),background-color 160ms;text-decoration:none}
 .cbtn svg{width:20px;height:20px}.cbtn:hover{background:var(--fill-h);transform:scale(1.06)}.cbtn:active{transform:scale(.96)}
@@ -303,7 +303,7 @@ h1.cname.cbig{font-size:calc(96px*var(--fz,1))}
 .jump{position:absolute;width:300px;border-radius:24px;background:rgba(20,13,8,.92);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 25px 50px -12px rgba(0,0,0,.5);overflow:hidden;clip-path:inset(-80px round 100px);animation:jMorphIn var(--sp-morph-d) var(--sp-morph) both,jFade 120ms ease-out both;z-index:2}
 .jump .j-in{display:flex;flex-direction:column;padding:16px 6px 6px;transform-origin:bottom right;animation:jFade 220ms ease-out 60ms both,jBlur 280ms ease-out 40ms both,jPop var(--sp-bounce-d) var(--sp-bounce) both}
 .jump h4{margin:0 10px 8px;font:700 15px/1.3 var(--font),'Josefin Sans',sans-serif;color:var(--ink)}
-.jump .j-list{max-height:420px;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 2px;scrollbar-width:thin;scrollbar-color:transparent transparent}
+.jump .j-list{max-height:min(420px,calc(580px / var(--cscale,1)));overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 2px;scrollbar-width:thin;scrollbar-color:transparent transparent}
 /* a mesma barra de rolagem do painel: some parada e aparece discreta (cinza) ao rolar */
 .jump .j-list.is-scrolling{scrollbar-color:rgba(128,128,128,.45) transparent}
 .jump .j-list::-webkit-scrollbar{width:6px}.jump .j-list::-webkit-scrollbar-track{background:transparent}.jump .j-list::-webkit-scrollbar-thumb{background:transparent;border-radius:10px}.jump .j-list.is-scrolling::-webkit-scrollbar-thumb{background:rgba(128,128,128,.45)}
